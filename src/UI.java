@@ -5,7 +5,7 @@ import android.graphics.drawable.*;
 import android.view.*;
 import android.widget.*;
 class UI {
- static final int orange=0xffff892f, grey=0xffb7b6bd, card=0xff242426;
+ static final int grey=0xffb7b6bd, card=0xff242426;
  boolean light;
  int paper,text,subtle,surface,primary;
  void palette(){
@@ -14,7 +14,13 @@ class UI {
   surface=light?Color.WHITE:0xff19191b;
   text=light?0xff172653:0xfffafafa;
   subtle=light?0xff5d6987:grey;
-  primary=light?0xff2158ef:orange;
+  primary=light?0xff2158ef:Rules.DEFAULT_ACCENT;
+ }
+ int dockAccent(){
+  int saved=p.getInt("accent",Rules.DEFAULT_ACCENT);
+  int color=Rules.dockAccent(saved);
+  if(saved!=color)p.edit().putInt("accent",color).apply();
+  return color;
  }
  void tint(Switch sw){
   GradientDrawable track=new GradientDrawable();

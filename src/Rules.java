@@ -1,5 +1,10 @@
 package dev.quickdock.island;
 final class Rules {
+ static final int DEFAULT_ACCENT=0xff89b6ff;
+ static int dockAccent(int saved){
+  // Convert the two retired orange swatches for existing installations.
+  return saved==0xffff892f||saved==0xffffcb80?DEFAULT_ACCENT:saved;
+ }
  static boolean youtube(String key,String label){
   String k=key.toLowerCase(java.util.Locale.ROOT);
   String name=label.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]","");

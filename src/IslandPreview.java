@@ -14,7 +14,7 @@ final class IslandPreview extends View {
  }
  @Override protected void onDraw(Canvas c){
   float cx=getWidth()/2f,cy=getHeight()/2f;
-  int color=ui.p.getInt("accent",UI.orange);
+  int color=ui.dockAccent();
   int glow=ui.light?ui.primary:color;
   ink.setShader(new RadialGradient(cx,cy,getWidth()*.48f,
     new int[]{(ui.light?0x46000000:0x66000000)|(glow&0xffffff),glow&0xffffff},null,Shader.TileMode.CLAMP));
@@ -47,7 +47,7 @@ final class IslandPreview extends View {
   }
   c.translate(-x,0);
   for(int i=0;i<12;i++){
-   ink.setColor(Color.rgb(255,97+i*10,33+i*3));
+   ink.setColor((0xff000000|(color&0xffffff)));
    c.drawRoundRect(-1,-(i%3==0?11:9),1,-3,1,1,ink);c.rotate(30);
   }
  }

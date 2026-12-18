@@ -58,7 +58,7 @@ public class Main extends Activity {
   TextView v=u.btn(t+(ok?"    ✓":""),()->{try{startActivity(i);}catch(Exception e){startActivity(new Intent(Settings.ACTION_SETTINGS));}});
   if(ok)v.setTextColor(accent);
   if(!ok&&nextPermission){
-   u.bg(v,accent,16);v.setTextColor(u.light?-1:0xff15100a);nextPermission=false;
+   u.bg(v,accent,16);v.setTextColor(u.light?-1:0xff10151b);nextPermission=false;
   }
   body.addView(v,-1,-2);u.gap(body,8);
  }
@@ -118,7 +118,7 @@ public class Main extends Activity {
    u.pad(t,2,6);t.setMinHeight(u.d(44));t.setTextSize(key==null?13:14);t.setSelected(selected);
    t.setElevation(0);
    int fill=key==null?(u.light?0xffe7edff:0xff343437):accent;
-   int ink=key==null?u.text:(u.light?0xffffffff:0xff120e09);
+   int ink=key==null?u.text:(u.light?0xffffffff:0xff10151b);
    u.bg(t,selected?fill:android.graphics.Color.TRANSPARENT,17);
    t.setTextColor(selected?ink:u.subtle);u.flex(line,t);
   }
@@ -151,8 +151,8 @@ public class Main extends Activity {
   slider("opacity","Непрозрачность",55,100,100);
   heading("Акцент");
   LinearLayout colors=u.box(false);
-  for(int color:new int[]{UI.orange,0xff94f5d6,0xff89b6ff,0xffff91b1,0xffffcb80,0xffffffff}){
-   TextView a=u.btn("",()->{p.edit().putInt("accent",color).apply();Dock.refresh();draw();});u.bg(a,color,20);a.setTextColor(0xff111111);a.setContentDescription(String.format("#%06X",color&0xffffff));if(p.getInt("accent",UI.orange)==color)a.setText("✓");u.flex(colors,a);u.gap(colors,5);
+  for(int color:new int[]{Rules.DEFAULT_ACCENT,0xff94f5d6,0xffc7b5ff,0xffff91b1,0xffc8ceda,0xffffffff}){
+   TextView a=u.btn("",()->{p.edit().putInt("accent",color).apply();Dock.refresh();draw();});u.bg(a,color,20);a.setTextColor(0xff111111);a.setContentDescription(String.format("#%06X",color&0xffffff));if(u.dockAccent()==color)a.setText("✓");u.flex(colors,a);u.gap(colors,5);
   }body.addView(colors);u.gap(body,15);
   if(Build.VERSION.SDK_INT>=31){
    toggle("blur","Размытие за панелью",false);
@@ -218,13 +218,13 @@ public class Main extends Activity {
    boolean active=mode==selected;
    LinearLayout option=u.box(false);u.bg(option,active?accent:u.surface,17);u.pad(option,16,12);
    option.setMinimumHeight(u.d(54));option.setSelected(active);
-   TextView label=u.label(options[j],16,active?(u.light?-1:0xff17120b):u.text);
+   TextView label=u.label(options[j],16,active?(u.light?-1:0xff10151b):u.text);
    label.setGravity(19);u.flex(option,label);
    TextView check=u.label(active?"✓":"",14,accent);
    android.graphics.drawable.GradientDrawable circle=new android.graphics.drawable.GradientDrawable();
    circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
    if(active){
-    circle.setColor(u.light?-1:0xff17120b);
+    circle.setColor(u.light?-1:0xff10151b);
    }else circle.setStroke(u.d(1),u.light?0xffc7cfdf:0xff47474a);
    check.setBackground(circle);option.addView(check,u.d(22),u.d(22));
    option.setOnClickListener(v->{p.edit().putInt("videoMode",mode).apply();Dock.refresh();draw();});
@@ -314,7 +314,7 @@ public class Main extends Activity {
   if(count>3)shortcuts.addView(u.label("+"+(count-3),13,u.subtle));
   if(count>0)u.flex(shortcuts,new Space(this));shortcuts.setGravity(17);shortcuts.setMinimumHeight(u.d(64));shortcuts.addView(u.label(count>0?"Изменить":"Выбрать приложения  +",15,accent));
   if(count==0&&!accessOpen){
-   u.bg(shortcuts,accent,18);((TextView)shortcuts.getChildAt(0)).setTextColor(u.light?-1:0xff17120b);
+   u.bg(shortcuts,accent,18);((TextView)shortcuts.getChildAt(0)).setTextColor(u.light?-1:0xff10151b);
    shortcuts.setMinimumHeight(u.d(54));
   }
   shortcuts.setOnClickListener(v->picker("apps"));body.addView(shortcuts,-1,-2);

@@ -403,7 +403,7 @@ public class Dock extends NotificationListenerService {
   if(!Settings.canDrawOverlays(this))fallback=false;
   Context next=Island.current!=null&&!fallback?Island.current:this;
   if(!unlocked()||!p.getBoolean("on",true)||(next==this&&!Settings.canDrawOverlays(this))){mode=0;remove();return;}
-  boolean animate=mode!=m;mode=m;if(animate||m==0)resetClose();accent=p.getInt("accent",UI.orange);
+  boolean animate=mode!=m;mode=m;if(animate||m==0)resetClose();accent=u.dockAccent();
   if(host!=next){remove();host=next;wm=host.getSystemService(WindowManager.class);}
   hidden=shouldHide();
   if(hidden){m=mode=0;h.removeCallbacks(single);h.removeCallbacks(close);}
