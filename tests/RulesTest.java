@@ -17,15 +17,22 @@ public class RulesTest {
   assert !Rules.hide(false,true,false,false,true);
   assert Rules.hide(false,false,true,false,false);
   assert Rules.hide(false,false,false,true,true);
+  for(boolean landscape:new boolean[]{false,true}){
+   assert !Rules.immersive(false,false,landscape);
+   assert !Rules.immersive(false,true,landscape);
+   assert Rules.immersive(true,true,landscape);
+   assert Rules.immersive(true,false,landscape)==landscape;
+  }
   for(int bits=0;bits<16;bits++){
    boolean auto=(bits&1)!=0, bars=(bits&2)!=0, excluded=(bits&4)!=0, rotate=(bits&8)!=0;
-   assert !Rules.visibilityRule(true,false,auto,bars,excluded,rotate);
-   assert Rules.visibilityRule(true,true,auto,bars,excluded,rotate);
-   assert !Rules.visibilityRule(true,false,auto,bars,excluded,rotate);
-   for(boolean landscape:new boolean[]{false,true})
-    assert Rules.visibilityRule(false,landscape,auto,bars,excluded,rotate)==Rules.hide(auto,bars,excluded,rotate,landscape);
+   for(boolean landscape:new boolean[]{false,true}){
+    for(int mode=0;mode<3;mode++){
+     assert Rules.visibilityRule(true,landscape,auto,bars,excluded,rotate,mode)==(mode==0?bars:mode==1&&landscape);
+     assert Rules.visibilityRule(false,landscape,auto,bars,excluded,rotate,mode)==Rules.hide(auto,bars,excluded,rotate,landscape);
+    }
+   }
   }
-  System.out.println("OK: portrait > landscape > portrait for all 16 combinations of insets and settings");
+  System.out.println("OK: YouTube modes, orientation, insets, exclusions, global filters");
   for(String pkg:new String[]{"com.google.android.youtube","app.revanced.android.youtube","app.rvx.android.youtube","com.vanced.android.youtube","app.morphe.android.youtube"})
    assert Rules.youtube(pkg,"");
   for(String name:new String[]{"YouTube ReVanced","YT ReVanced Extended","RVX","YouTube","YouTube Vanced"})

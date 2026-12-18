@@ -21,7 +21,7 @@ public class Island extends AccessibilityService {
   AccessibilityServiceInfo info=getServiceInfo();
   if(info!=null){
    info.eventTypes=prefs.getBoolean("on",true)&&(prefs.getBoolean("youtube",true)||!prefs.getString("hidden","").isEmpty())?AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED:0;
-   info.notificationTimeout=70;
+   info.notificationTimeout=0;
    setServiceInfo(info);
   }
   foreground="";video=false;Dock.refresh();
@@ -30,8 +30,14 @@ public class Island extends AccessibilityService {
  public void onAccessibilityEvent(AccessibilityEvent e){
   if(e.getEventType()!=AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED||e.getPackageName()==null)return;
   String k=e.getPackageName().toString();
-  if(k.equals(foreground)||k.equals("com.android.systemui")||k.equals("android"))return;
+  if(k.equals("com.android.systemui")||k.equals("android"))return;
   if(k.equals(getPackageName())&&!Dock.inSettings)return;
+  Dock dock=Dock.live;
+  if(dock!=null&&dock.root!=null){
+   dock.root.requestApplyInsets();
+   dock.sampleBars();
+  }
+  if(k.equals(foreground))return;
   boolean before=blocked(),wasVideo=video;
   boolean auto=prefs.getBoolean("youtube",true);
   String label="";

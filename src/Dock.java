@@ -153,12 +153,14 @@ public class Dock extends NotificationListenerService {
   }else toast("Сначала запусти воспроизведение");
  }
  View cover(int size){
-  if(art==null)return u.label("▶",16,accent);
+  if(art==null){
+   Glyph icon=new Glyph(this,0,accent);u.bg(icon,UI.card,size/3);return icon;
+  }
   ImageView im=new ImageView(this);im.setImageBitmap(art);im.setScaleType(ImageView.ScaleType.CENTER_CROP);u.bg(im,UI.card,size/4);im.setClipToOutline(true);return im;
  }
  LinearLayout small(int height){
   LinearLayout b=u.box(false);int style=p.getInt("style",0);
-  GradientDrawable shape=new GradientDrawable();shape.setColor(style==2?0xff151922:Color.BLACK);
+  GradientDrawable shape=new GradientDrawable();shape.setColor(style==2?0xff19191b:Color.BLACK);
   shape.setCornerRadius(u.d(style==1?height/2:p.getInt("r",14)));
   if(style==2)shape.setStroke(u.d(1),accent);
   b.setBackground(shape);
@@ -180,11 +182,11 @@ public class Dock extends NotificationListenerService {
   TextView t=u.label(s,size,color);t.setSingleLine();t.setEllipsize(TextUtils.TruncateAt.END);t.setGravity(19);return t;
  }
  void music(LinearLayout b){
-  LinearLayout row=u.box(false);View im=cover(56);
+  LinearLayout row=u.box(false);View im=cover(62);
   im.setContentDescription("Открыть плеер");
   im.setOnClickListener(v->launch(getPackageManager().getLaunchIntentForPackage(p.getString("preferred","").isEmpty()?p.getString("package","com.google.android.apps.youtube.music"):p.getString("preferred",""))));
-  row.addView(im,u.d(56),u.d(56));u.gap(row,13);LinearLayout info=u.box(true);
-  TextView title=line(p.getString("title","Музыка"),16,-1);
+  row.addView(im,u.d(62),u.d(62));u.gap(row,13);LinearLayout info=u.box(true);
+  TextView title=line(p.getString("title","Музыка"),18,-1);
   title.setSingleLine(false);title.setMaxLines(2);info.addView(title);
   String artist=p.getString("artist","Запусти первый трек");
   if(!artist.isEmpty()){u.gap(info,3);info.addView(line(artist,13,UI.grey));}
@@ -200,8 +202,8 @@ public class Dock extends NotificationListenerService {
    int cmd=j;
    Glyph key=new Glyph(this,j==0&&pause?Glyph.PAUSE:j,j==0?Color.BLACK:Color.WHITE);
    key.setContentDescription(j<0?"Предыдущий":j>0?"Следующий":pause?"Пауза":"Воспроизвести");
-   u.bg(key,j==0?accent:UI.card,24);key.setOnClickListener(v->control(cmd));
-   controls.addView(key,new LinearLayout.LayoutParams(0,u.d(48),j==0?1.3f:1));
+   u.bg(key,j==0?accent:UI.card,26);key.setOnClickListener(v->control(cmd));
+   controls.addView(key,new LinearLayout.LayoutParams(0,u.d(52),j==0?1.3f:1));
    if(j!=1)u.gap(controls,8);
   }
   b.addView(controls);
@@ -246,7 +248,10 @@ public class Dock extends NotificationListenerService {
  }
  final Torch torch=new Torch(this);
  int page,pages=1;
- boolean full,hidden,snoozed;
+ boolean full,navHidden,hidden,snoozed;
+ // Volatile session counters only. No package names, timestamps or media details.
+ int videoSignals;
+ static final int INLINE=1,IMMERSIVE=2;
  final Runnable single=()->{if(ready&&mode==0&&root!=null&&!hidden&&unlocked())show(1);};
  void buzz(){if(root!=null&&p.getBoolean("haptic",true))root.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);}
  void tap(int target){
@@ -309,8 +314,26 @@ public class Dock extends NotificationListenerService {
   if(inSettings)return false;
   boolean landscape=getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;
   Island island=Island.current;
-  return Rules.visibilityRule(island!=null&&island.video,landscape,p.getBoolean("full",false),
-   full,island!=null&&island.blocked(),p.getBoolean("land",false));
+  boolean video=island!=null&&island.video;
+  boolean immersive=video?Rules.immersive(full,navHidden,landscape):full;
+  return Rules.visibilityRule(video,landscape,p.getBoolean("full",false),
+   immersive,island!=null&&island.blocked(),p.getBoolean("land",false),p.getInt("videoMode",0));
+ }
+ final Runnable checkBars=()->{
+  if(root==null||!ready)return;
+  WindowInsets insets=root.getRootWindowInsets();
+  if(insets==null)return;
+  full=!insets.isVisible(WindowInsets.Type.statusBars());
+  navHidden=!insets.isVisible(WindowInsets.Type.navigationBars());
+  if(!inSettings&&Island.current!=null&&Island.current.video){
+   boolean landscape=getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+   videoSignals|=Rules.immersive(full,navHidden,landscape)?IMMERSIVE:INLINE;
+  }
+  visibility();
+ };
+ void sampleBars(){
+  if(root==null)return;
+  if(!h.hasCallbacks(checkBars))h.postDelayed(checkBars,180);
  }
  void visibility(){if(root!=null&&ready&&hidden!=shouldHide())show(0);}
  void quick(LinearLayout b){
@@ -366,12 +389,12 @@ public class Dock extends NotificationListenerService {
   if(action!=null){
    TextView button=u.btn("Amnezia  ·  "+action.title,()->{if(!unlocked())return;try{if(vpn==null||!Objects.equals(vpn.title,action.title)){refresh();return;}vpn.actionIntent.send();show(0);}catch(PendingIntent.CanceledException e){toast("Кнопка уже недоступна");scan();}});
    button.setTextColor(accent);b.addView(button,-1,-2);
-  }else if(pm.getLaunchIntentForPackage("org.amnezia.vpn")!=null)b.addView(u.btn("Открыть Amnezia  ↗",()->launch(pm.getLaunchIntentForPackage("org.amnezia.vpn"))),-1,-2);
+  }else if(pm.getLaunchIntentForPackage("org.amnezia.vpn")!=null)b.addView(u.btn("Открыть Amnezia",()->launch(pm.getLaunchIntentForPackage("org.amnezia.vpn"))),-1,-2);
  }
  void stopTimer(){if(tick!=null)h.removeCallbacks(tick);tick=null;dragging=false;}
  void resetClose(){h.removeCallbacks(close);if(mode!=0)h.postDelayed(close,p.getInt("timeout",15)*1000L);}
- void remove(){full=false;hidden=false;h.removeCallbacks(single);stopTimer();h.removeCallbacks(close);if(root!=null){try{wm.removeViewImmediate(root);}catch(Exception ignored){}root=null;}}
- public void onConfigurationChanged(android.content.res.Configuration c){super.onConfigurationChanged(c);full=false;if(ready)show(0);if(root!=null)root.requestApplyInsets();}
+ void remove(){h.removeCallbacks(checkBars);full=navHidden=hidden=false;h.removeCallbacks(single);stopTimer();h.removeCallbacks(close);if(root!=null){try{wm.removeViewImmediate(root);}catch(Exception ignored){}root=null;}}
+ public void onConfigurationChanged(android.content.res.Configuration c){super.onConfigurationChanged(c);if(ready)show(0);if(root!=null){root.requestApplyInsets();sampleBars();}}
  void show(int m){
   if(!ready)return;error="";stopTimer();torch.button=null;
   if(!p.getBoolean("torch",false)||!p.getBoolean("quick",false))torch.release();
@@ -380,7 +403,7 @@ public class Dock extends NotificationListenerService {
   if(!Settings.canDrawOverlays(this))fallback=false;
   Context next=Island.current!=null&&!fallback?Island.current:this;
   if(!unlocked()||!p.getBoolean("on",true)||(next==this&&!Settings.canDrawOverlays(this))){mode=0;remove();return;}
-  boolean animate=mode!=m;mode=m;if(animate||m==0)resetClose();accent=p.getInt("accent",UI.mint);
+  boolean animate=mode!=m;mode=m;if(animate||m==0)resetClose();accent=p.getInt("accent",UI.orange);
   if(host!=next){remove();host=next;wm=host.getSystemService(WindowManager.class);}
   hidden=shouldHide();
   if(hidden){m=mode=0;h.removeCallbacks(single);h.removeCallbacks(close);}
@@ -398,9 +421,9 @@ public class Dock extends NotificationListenerService {
   else{
    b=u.box(true);
    GradientDrawable panel=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-      new int[]{Color.rgb(12+Color.red(accent)/18,14+Color.green(accent)/18,20+Color.blue(accent)/18),0xff0a0c11});
-   panel.setCornerRadius(u.d(26));panel.setStroke(1,0x33ffffff);
-   b.setBackground(panel);u.pad(b,16,6);
+      new int[]{Color.rgb(23+Color.red(accent)/20,23+Color.green(accent)/20,25+Color.blue(accent)/20),0xff101011});
+   panel.setCornerRadius(u.d(30));panel.setStroke(1,0x29ffffff);
+   b.setBackground(panel);u.pad(b,18,8);
    FrameLayout grip=new FrameLayout(this);
    View strip=new View(this);u.bg(strip,0x708e98a5,2);
    grip.addView(strip,new FrameLayout.LayoutParams(u.d(35),u.d(4),Gravity.CENTER));
@@ -414,7 +437,7 @@ public class Dock extends NotificationListenerService {
     toast("Островок скрыт до выключения экрана");
    });
    grip.addView(hide,new FrameLayout.LayoutParams(-2,-1,Gravity.END|Gravity.CENTER_VERTICAL));
-   b.addView(grip,-1,u.d(32));u.gap(b,2);
+   b.addView(grip,-1,u.d(38));u.gap(b,4);
    if(m==1)music(b);else apps(b);
    u.gap(b,9);
   }
@@ -422,8 +445,7 @@ public class Dock extends NotificationListenerService {
    if(root==null){
     FrameLayout frame=new Surface(host);
     frame.setOnApplyWindowInsetsListener((v,insets)->{
-     boolean value=!insets.isVisible(WindowInsets.Type.statusBars());
-     if(root==v&&full!=value){full=value;h.post(this::visibility);}
+     if(root==v)sampleBars();
      return insets;
     });
     root=frame;frame.addView(b);wm.addView(frame,lp);

@@ -18,8 +18,14 @@ final class Rules {
   if(!preferred.isEmpty()&&!preferred.equals(key))return -1;
   return (active?8:0)+(key.equals(last)?4:0)+(key.equals("com.google.android.apps.youtube.music")?2:0);
  }
- static boolean visibilityRule(boolean video,boolean landscape,boolean fullEnabled,boolean fullscreen,boolean blocked,boolean hideLandscape){
-  if(video)return landscape;
+ // In portrait, a visible navigation bar protects the feed on devices
+ // that report a hidden status bar for the camera overlay itself.
+ static boolean immersive(boolean statusHidden,boolean navHidden,boolean landscape){
+  return statusHidden&&(navHidden||landscape);
+ }
+ static boolean visibilityRule(boolean video,boolean landscape,boolean fullEnabled,boolean fullscreen,boolean blocked,boolean hideLandscape,int videoMode){
+  // YouTube overrides generic filters, including legacy app exclusions.
+  if(video)return videoMode==1?landscape:videoMode==0&&fullscreen;
   return hide(fullEnabled,fullscreen,blocked,hideLandscape,landscape);
  }
  static boolean hide(boolean fullEnabled,boolean fullscreen,boolean blocked,boolean hideLandscape,boolean landscape){
