@@ -22,5 +22,5 @@ $key = "$root/preview.jks"
 if (!(Test-Path $key)) {
     Invoke-BuildStep keytool -genkeypair -keystore $key -storepass android -alias dock -keyalg RSA -keysize 3072 -validity 10000 -dname CN=QuickDockPreview
 }
-Invoke-BuildStep java -jar "$b/lib/apksigner.jar" sign --ks $key --ks-pass pass:android --out QuickDock-0.4.2.apk out/aligned.apk
-Invoke-BuildStep java -jar "$b/lib/apksigner.jar" verify --verbose QuickDock-0.4.2.apk
+Invoke-BuildStep java -jar "$b/lib/apksigner.jar" sign --ks $key --ks-pass pass:android --out QuickDock-0.4.3.apk out/aligned.apk
+Invoke-BuildStep java -jar "$b/lib/apksigner.jar" verify --verbose QuickDock-0.4.3.apk

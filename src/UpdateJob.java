@@ -28,13 +28,27 @@ public final class UpdateJob extends JobService {
  static void status(Context c,String message){prefs(c).edit().putString(STATUS,message).apply();}
  static boolean allowed(Context c){return c.getPackageManager().canRequestPackageInstalls();}
  static void schedule(Context c){
+  try{scheduleInternal(c);}catch(RuntimeException e){
+   android.util.Log.w("QuickDockUpdate","Could not schedule background update",e);
+   status(c,"Фоновая проверка недоступна");
+  }
+ }
+ private static void scheduleInternal(Context c){
   JobScheduler s=c.getSystemService(JobScheduler.class);
   if(!prefs(c).getBoolean(AUTO,true)){s.cancel(PERIODIC);s.cancel(NOW);return;}
-  if(s.getPendingJob(PERIODIC)==null)s.schedule(new JobInfo.Builder(PERIODIC,new ComponentName(c,UpdateJob.class))
-   .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(INTERVAL).setPersisted(true).build());
+  if(s.getPendingJob(PERIODIC)==null&&s.schedule(new JobInfo.Builder(PERIODIC,new ComponentName(c,UpdateJob.class))
+   .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(INTERVAL).setPersisted(true).build())!=JobScheduler.RESULT_SUCCESS){
+   status(c,"Фоновая проверка не запланирована");
+  }
   if(allowed(c)&&System.currentTimeMillis()-prefs(c).getLong("lastUpdateCheck",0)>INTERVAL&&s.getPendingJob(NOW)==null)check(c);
  }
  static void check(Context c){
+  try{checkInternal(c);}catch(RuntimeException e){
+   android.util.Log.w("QuickDockUpdate","Could not schedule manual update",e);
+   status(c,"Не удалось запланировать проверку");
+  }
+ }
+ private static void checkInternal(Context c){
   if(!allowed(c)){status(c,"Разреши установку обновлений");return;}
   if(busy.get()||awaitingInstaller){status(c,"Обновление уже выполняется");return;}
   JobScheduler s=c.getSystemService(JobScheduler.class);

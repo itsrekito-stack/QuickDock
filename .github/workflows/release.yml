@@ -49,6 +49,12 @@ jobs:
           mkdir -p out/test
           javac -encoding UTF-8 -d out/test src/Rules.java tests/RulesTest.java
           java -ea -cp out/test dev.quickdock.island.RulesTest
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse('AndroidManifest.xml').getroot()
+          permissions = {p.get('{http://schemas.android.com/apk/res/android}name') for p in root.findall('uses-permission')}
+          assert {'android.permission.ACCESS_NETWORK_STATE', 'android.permission.INTERNET', 'android.permission.RECEIVE_BOOT_COMPLETED'} <= permissions, 'Updater scheduling permissions missing'
+          PY
       - name: Build signed APKs
         env:
           QUICKDOCK_STOREPASS: ${{ secrets.QUICKDOCK_STOREPASS }}
