@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [AndroidManifest.xml]
+    paths: [AndroidManifest.xml, .github/workflows/release.yml]
 permissions:
   contents: write
 concurrency:
@@ -16,18 +16,19 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      QUICKDOCK_STOREPASS: ${{ secrets.QUICKDOCK_STOREPASS }}
-      QUICKDOCK_KEYPASS: ${{ secrets.QUICKDOCK_KEYPASS }}
-      QUICKDOCK_KEY_ALIAS: ${{ secrets.QUICKDOCK_KEY_ALIAS }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
       - name: Prepare Android SDK and signing key
         env:
           SIGNING_KEY: ${{ secrets.QUICKDOCK_KEYSTORE_BASE64 }}
+          QUICKDOCK_STOREPASS: ${{ secrets.QUICKDOCK_STOREPASS }}
+          QUICKDOCK_KEY_ALIAS: ${{ secrets.QUICKDOCK_KEY_ALIAS }}
         run: |
           set -euo pipefail
           if [ -z "$SIGNING_KEY" ] || [ -z "$QUICKDOCK_STOREPASS" ] || [ -z "$QUICKDOCK_KEY_ALIAS" ]; then
@@ -45,6 +46,10 @@ jobs:
           javac -encoding UTF-8 -d out/test src/Rules.java tests/RulesTest.java
           java -ea -cp out/test dev.quickdock.island.RulesTest
       - name: Build signed APKs
+        env:
+          QUICKDOCK_STOREPASS: ${{ secrets.QUICKDOCK_STOREPASS }}
+          QUICKDOCK_KEYPASS: ${{ secrets.QUICKDOCK_KEYPASS }}
+          QUICKDOCK_KEY_ALIAS: ${{ secrets.QUICKDOCK_KEY_ALIAS }}
         run: |
           QUICKDOCK_PACKAGE=dev.quickdock.island QUICKDOCK_OUTPUT=QuickDock-island.apk bash build.sh
           QUICKDOCK_PACKAGE=dev.quickdock.preview QUICKDOCK_OUTPUT=QuickDock-preview.apk bash build.sh
