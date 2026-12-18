@@ -22,8 +22,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
       - name: Prepare Android SDK and signing key
         env:
           SIGNING_KEY: ${{ secrets.QUICKDOCK_KEYSTORE_BASE64 }}
@@ -35,7 +33,13 @@ jobs:
             echo "::error::Configure the QuickDock signing secrets before publishing."
             exit 1
           fi
-          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          sdk_root="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_HOME="$sdk_root"
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          if [ ! -f "$sdk_root/platforms/android-35/android.jar" ] || [ ! -x "$sdk_root/build-tools/35.0.0/aapt2" ]; then
+            sdkmanager="$sdk_root/cmdline-tools/latest/bin/sdkmanager"
+            "$sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
           curl -fsSL https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.37.0/ecj-3.37.0.jar -o "$ANDROID_HOME/ecj.jar"
           (umask 077; printf '%s' "$SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/quickdock.jks")
           echo "QUICKDOCK_KEYSTORE=$RUNNER_TEMP/quickdock.jks" >> "$GITHUB_ENV"
