@@ -47,8 +47,15 @@ public class Main extends Activity {
   uiHandler.postDelayed(retry,1700);
   uiHandler.postDelayed(checkStatus,3500);
  }
- protected void onResume(){super.onResume();Dock.inSettings=true;if(Dock.live!=null)Dock.live.snoozed=false;draw();reconnect(false);}
- protected void onPause(){uiHandler.removeCallbacksAndMessages(null);Dock.inSettings=false;Dock.refresh();super.onPause();}
+ TextView updateStatusLabel;
+ final SharedPreferences.OnSharedPreferenceChangeListener updateListener=(prefs,key)->{
+  if(UpdateJob.STATUS.equals(key)){
+   if(updateStatusLabel!=null)updateStatusLabel.setText(prefs.getString(key,""));
+   UpdateJob.prompt(this);
+  }
+ };
+ protected void onResume(){super.onResume();p.registerOnSharedPreferenceChangeListener(updateListener);UpdateJob.schedule(this);UpdateJob.prompt(this);Dock.inSettings=true;if(Dock.live!=null)Dock.live.snoozed=false;draw();reconnect(false);}
+ protected void onPause(){p.unregisterOnSharedPreferenceChangeListener(updateListener);uiHandler.removeCallbacksAndMessages(null);Dock.inSettings=false;Dock.refresh();super.onPause();}
  boolean expanded,dismissed,accessOpen,nextPermission;
  int accent;
  void heading(String t){
@@ -244,7 +251,7 @@ public class Main extends Activity {
  }
  void theme(){p.edit().putBoolean("light",!u.light).apply();draw();}
  void draw(){
-  u.palette();accent=u.primary;
+  updateStatusLabel=null;u.palette();accent=u.primary;
   getWindow().setStatusBarColor(u.paper);getWindow().setNavigationBarColor(u.paper);
   ((View)body.getParent()).setBackgroundColor(u.paper);
   int flags=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
@@ -329,6 +336,22 @@ public class Main extends Activity {
    note("Android может запросить доступ к камере для управления вспышкой. QuickDock не снимает фото и видео.");
   }
   u.gap(body,12);slider("timeout","Свернуть через",5,60,15);
+  heading("Обновления");
+  Switch auto=new Switch(this);auto.setText("Автообновление");auto.setTextColor(u.text);u.tint(auto);u.bg(auto,u.surface,17);u.pad(auto,15,12);
+  auto.setChecked(p.getBoolean(UpdateJob.AUTO,true));auto.setOnCheckedChangeListener((v,on)->{p.edit().putBoolean(UpdateJob.AUTO,on).apply();UpdateJob.schedule(this);});
+  body.addView(auto,-1,u.d(52));u.gap(body,5);
+  updateStatusLabel=u.label(p.getString(UpdateJob.STATUS,"Новые версии проверяются каждые 12 часов"),13,u.subtle);
+  body.addView(updateStatusLabel,-1,-2);u.gap(body,5);
+  if(!UpdateJob.allowed(this))action("Разрешить установку обновлений",()->UpdateJob.openPermission(this));
+  action("Проверить обновления",()->{
+   if(!UpdateJob.allowed(this)){UpdateJob.openPermission(this);return;}
+   if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED&&!p.getBoolean("updateNoticeAsked",false)){
+    p.edit().putBoolean("updateNoticeAsked",true).apply();
+    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},8);
+   }
+   UpdateJob.check(this);
+  });
+  note("QuickDock скачивает только собственные подписанные APK из GitHub. Иногда Android запрашивает подтверждение установки.");
  }
  void picker(String key){new AppPicker(this,key).show();}
 }
