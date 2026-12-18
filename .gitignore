@@ -1,0 +1,7 @@
+out/
+*.apk
+*.jks
+*.keystore
+local.properties
+.idea/
+*.iml

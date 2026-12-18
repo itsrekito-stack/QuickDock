@@ -1,0 +1,40 @@
+package dev.quickdock.island;
+public class RulesTest {
+ public static void main(String[] args){
+  for(int n=0;n<501;n++)for(int size:new int[]{4,5,6,8,10,12}){
+   int pages=Rules.pageCount(n,size);
+   assert pages>=1&&pages*size>=n&&(n==0||(pages-1)*size<n);
+   assert Rules.pageIndex(0,-1,pages)==0;
+   assert Rules.pageIndex(pages-1,1,pages)==pages-1;
+   assert Rules.pageIndex(999,0,pages)==pages-1;
+  }
+  assert Rules.score("video","music","video",true)<0;
+  assert Rules.score("music","music","video",false)>=0;
+  assert Rules.score("video","","music",true)>Rules.score("music","","music",false);
+  assert Rules.horizontal(-35,3,26)&&Rules.horizontal(35,3,26);
+  assert !Rules.horizontal(4,30,26)&&!Rules.horizontal(-12,2,26);
+  assert Rules.hide(true,true,false,false,false);
+  assert !Rules.hide(false,true,false,false,true);
+  assert Rules.hide(false,false,true,false,false);
+  assert Rules.hide(false,false,false,true,true);
+  for(int bits=0;bits<16;bits++){
+   boolean auto=(bits&1)!=0, bars=(bits&2)!=0, excluded=(bits&4)!=0, rotate=(bits&8)!=0;
+   assert !Rules.visibilityRule(true,false,auto,bars,excluded,rotate);
+   assert Rules.visibilityRule(true,true,auto,bars,excluded,rotate);
+   assert !Rules.visibilityRule(true,false,auto,bars,excluded,rotate);
+   for(boolean landscape:new boolean[]{false,true})
+    assert Rules.visibilityRule(false,landscape,auto,bars,excluded,rotate)==Rules.hide(auto,bars,excluded,rotate,landscape);
+  }
+  System.out.println("OK: portrait > landscape > portrait for all 16 combinations of insets and settings");
+  for(String pkg:new String[]{"com.google.android.youtube","app.revanced.android.youtube","app.rvx.android.youtube","com.vanced.android.youtube","app.morphe.android.youtube"})
+   assert Rules.youtube(pkg,"");
+  for(String name:new String[]{"YouTube ReVanced","YT ReVanced Extended","RVX","YouTube","YouTube Vanced"})
+   assert Rules.youtube("custom.client",name);
+  for(String name:new String[]{"YT Music ReVanced","YouTube Music","YouTube Studio","YouTube Kids","Gmail","Telegram","QuickDock"})
+   assert !Rules.youtube("custom.client",name);
+  assert !Rules.youtube("app.revanced.android.apps.youtube.music","RVX");
+  assert !Rules.youtube("com.google.android.youtube","YouTube Music");
+  System.out.println("OK: YouTube client detection and exclusions");
+  System.out.println("OK: pages, player filtering, gesture directions, visibility");
+ }
+}
