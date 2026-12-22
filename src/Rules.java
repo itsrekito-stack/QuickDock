@@ -18,6 +18,11 @@ final class Rules {
    name.startsWith("revancedyoutube")||name.startsWith("rvxyoutube");
  }
  static boolean hasOverlayAccess(boolean accessibility,boolean drawOverlays){return accessibility||drawOverlays;}
+ static int notchHeight(int saved){return Math.max(30,Math.min(56,saved));}
+ static int notchWidth(int saved,boolean active){
+  int base=Math.max(120,Math.min(210,saved));
+  return active?Math.max(176,Math.min(250,base+40)):base;
+ }
  static int pageCount(int count,int per){return Math.max(1,(count+per-1)/per);}
  static int pageIndex(int current,int delta,int pages){return Math.max(0,Math.min(pages-1,current+delta));}
  static int score(String key,String preferred,String last,boolean active){

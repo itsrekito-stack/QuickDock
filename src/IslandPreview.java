@@ -1,54 +1,23 @@
 package dev.quickdock.island;
-
 import android.content.Context;
 import android.graphics.*;
 import android.view.View;
-
-// Draw the same proportions as the live window, scaled down on narrow phones.
+// Idle preview uses exactly the same path as the real overlay.
 final class IslandPreview extends View {
  private final UI ui;
  private final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
- IslandPreview(Context context,UI ui){
-  super(context);this.ui=ui;
-  setContentDescription("Предпросмотр островка. Открыть настройки вида");
- }
+ private final Path notch=new Path();
+ IslandPreview(Context context,UI ui){super(context);this.ui=ui;setContentDescription("Предпросмотр островка. Открыть настройки вида");}
  @Override protected void onDraw(Canvas c){
-  float cx=getWidth()/2f,cy=getHeight()/2f;
-  int color=ui.dockAccent();
-  int glow=ui.light?ui.primary:color;
-  ink.setShader(new RadialGradient(cx,cy,getWidth()*.48f,
-    new int[]{(ui.light?0x46000000:0x66000000)|(glow&0xffffff),glow&0xffffff},null,Shader.TileMode.CLAMP));
-  c.drawPaint(ink);ink.setShader(null);
-  c.translate(cx,cy);
-  float unit=Math.min(getWidth()/285f, getHeight()/82f);
-  c.scale(unit,unit);
-  ink.setStyle(Paint.Style.STROKE);ink.setStrokeWidth(.8f);
-  for(int i=0;i<4;i++){
-   ink.setColor(((55-i*11)<<24)|(glow&0xffffff));
-   c.save();c.rotate(-9);
-   c.drawOval(-106-i*20,-28-i*6,106+i*20,28+i*6,ink);c.restore();
-  }
-  float w=ui.p.getInt("w",124),h=ui.p.getInt("h",40);
-  int style=ui.p.getInt("style",0);
-  float r=style==1?h/2:ui.p.getInt("r",14);
-  c.scale(1.16f,1.16f);
-  ink.setStyle(Paint.Style.FILL);ink.setColor(Color.BLACK);
-  ink.setAlpha(ui.p.getInt("opacity",100)*255/100);
-  c.drawRoundRect(-w/2,-h/2,w/2,h/2,r,r,ink);
-  ink.setStyle(Paint.Style.STROKE);ink.setColor(style==2?color:0x35ffffff);
-  c.drawRoundRect(-w/2,-h/2,w/2,h/2,r,r,ink);
-  ink.setStyle(Paint.Style.FILL);ink.setColor(0xff19191b);c.drawCircle(0,0,6,ink);
-  ink.setColor(0xff070709);c.drawCircle(0,0,4.7f,ink);
-  float x=w/2-21;
-  ink.setColor(color);
-  for(int i=0;i<4;i++){
-   float dx=x-8+(i%2)*9,dy=-8+(i/2)*9;
-   c.drawRoundRect(dx,dy,dx+7,dy+7,2,2,ink);
-  }
-  c.translate(-x,0);
-  for(int i=0;i<12;i++){
-   ink.setColor((0xff000000|(color&0xffffff)));
-   c.drawRoundRect(-1,-(i%3==0?11:9),1,-3,1,1,ink);c.rotate(30);
-  }
+  float w=getWidth(),h=getHeight(),unit=Math.min(w/310f,h/88f);
+  if(unit<=0)return;
+  float screen=288*unit,left=(w-screen)/2,top=10*unit;
+  ink.setShader(new LinearGradient(left,top,left+screen,top+h,new int[]{0xff334875,0xff121c34},null,Shader.TileMode.CLAMP));
+  c.drawRoundRect(left,top,left+screen,h+22*unit,17*unit,17*unit,ink);
+  ink.setShader(null);
+  float nw=Rules.notchWidth(ui.p.getInt("w",150),false)*unit;
+  float nh=Rules.notchHeight(ui.p.getInt("h",36))*unit;
+  c.save();c.translate((w-nw)/2,top);
+  NotchShape.outline(notch,nw,nh,unit,false,0);ink.setColor(Color.BLACK);c.drawPath(notch,ink);c.restore();
  }
 }

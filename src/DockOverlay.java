@@ -136,7 +136,7 @@ public class DockOverlay extends Service {
    if(s>score){best=m;score=s;}
   }
   if(preferred.isEmpty()&&best!=null&&!playing(best)&&p.contains("package")&&!best.getPackageName().equals(p.getString("package","")))best=null;
-  if(player!=null&&best!=null&&player.getSessionToken().equals(best.getSessionToken())){if(mode==1)refresh();return;}
+  if(player!=null&&best!=null&&player.getSessionToken().equals(best.getSessionToken())){refresh();return;}
   if(player!=null)player.unregisterCallback(callback);player=best;
   if(best!=null){best.registerCallback(callback,h);remember(best.getMetadata());}refresh();
  }
@@ -195,25 +195,57 @@ public class DockOverlay extends Service {
   }
   ImageView im=new ImageView(this);im.setImageBitmap(art);im.setScaleType(ImageView.ScaleType.CENTER_CROP);u.bg(im,UI.card,size/4);im.setClipToOutline(true);return im;
  }
- LinearLayout small(int height){
-  LinearLayout b=u.box(false);int style=p.getInt("style",0);
-  GradientDrawable shape=new GradientDrawable();shape.setColor(style==2?0xff19191b:Color.BLACK);
-  shape.setCornerRadius(u.d(style==1?height/2:p.getInt("r",14)));
-  if(style==2)shape.setStroke(u.d(1),accent);
-  b.setBackground(shape);
+ // The compact state contains no decorative icons. The gesture hit areas
+ // still exist, even if the media service is disconnected or paused.
+ LinearLayout small(int height,boolean active){
+  LinearLayout b=u.box(false);
+  b.setBackground(new NotchShape(getResources().getDisplayMetrics().density,false,0));
   for(int j=1;j<=2;j++){
-   int target=j;LinearLayout side=u.box(false);side.setGravity(j==1?19:21);u.pad(side,7,3);
-   int size=Math.min(height-10,32);
-   if(j==1)side.addView(cover(size),u.d(size),u.d(size));
-   else{
-    int edge=u.d(Math.min(20,height-10));
-    side.addView(new Glyph(this,Glyph.GRID,accent),edge,edge);
-    u.gap(side,4);
+   int target=j;LinearLayout side=u.box(false);side.setGravity(j==1?19:21);
+   side.setPadding(u.d(20),0,u.d(20),u.d(2));
+   int size=Math.min(height-10,28);
+   if(active){
+    if(j==1){
+     if(art!=null)side.addView(cover(size),u.d(size),u.d(size));
+     else{
+      TextView initials=line(p.getString("title","Медиа"),10,Color.WHITE);
+      side.addView(initials,new LinearLayout.LayoutParams(-1,-2));
+     }
+    }else{
+     View progress=new PlaybackMeter(this);
+     progress.setContentDescription("Воспроизведение");
+     side.addView(progress,u.d(32),u.d(20));
+    }
    }
-   side.setContentDescription(j==1?p.getString("title","Музыка"):"Приложения");
-   side.setOnClickListener(v->tap(target));side.setOnLongClickListener(v->{h.removeCallbacks(single);settings();return true;});
+   side.setContentDescription(j==1?"Музыка":"Приложения");
+   side.setOnClickListener(v->tap(target));
+   side.setOnLongClickListener(v->{h.removeCallbacks(single);settings();return true;});
    b.addView(side,new LinearLayout.LayoutParams(0,-1,1));
   }return b;
+ }
+ // Real track progress when known; otherwise a moving activity marker,
+ // not a simulated audio waveform or microphone recording.
+ final class PlaybackMeter extends View {
+  private final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
+  PlaybackMeter(Context c){super(c);}
+  @Override protected void onDraw(Canvas c){
+   MediaMetadata md=player==null?null:player.getMetadata();
+   PlaybackState st=player==null?null:player.getPlaybackState();
+   long duration=md==null?0:md.getLong(MediaMetadata.METADATA_KEY_DURATION);
+   long now=SystemClock.elapsedRealtime();
+   long pos=st==null?-1:st.getPosition();
+   if(st!=null&&pos>=0&&st.getLastPositionUpdateTime()>0)
+    pos+=(long)((now-st.getLastPositionUpdateTime())*st.getPlaybackSpeed());
+   int count=6,lit=duration>0&&pos>=0?Math.max(1,Math.min(count,(int)Math.ceil(count*pos/(double)duration))):-1;
+   float gap=getWidth()*.085f,step=(getWidth()-gap*(count-1))/count;
+   for(int i=0;i<count;i++){
+    boolean on=lit>=0?i<lit:i==(now/350)%count;
+    ink.setColor(on?accent:0xff36383c);
+    float h=getHeight()*(i%2==0?.33f:.56f),x=i*(step+gap);
+    c.drawRoundRect(x,(getHeight()-h)/2,x+step,(getHeight()+h)/2,step*.35f,step*.35f,ink);
+   }
+   if(isAttachedToWindow()&&playing(player))postInvalidateDelayed(350);
+  }
  }
  TextView line(String s,int size,int color){
   TextView t=u.label(s,size,color);t.setSingleLine();t.setEllipsize(TextUtils.TruncateAt.END);t.setGravity(19);return t;
@@ -325,7 +357,7 @@ public class DockOverlay extends Service {
    if(initialMode!=mode)return true;
    float dx=e.getX()-startX,dy=e.getY()-startY;
    if(a==MotionEvent.ACTION_MOVE&&!consumed){
-    if(mode!=0&&startY<u.d(30)&&dy<-u.d(16)&&Math.abs(dx)<u.d(40)){
+    if(mode!=0&&startY<u.d(95)&&dy<-u.d(16)&&Math.abs(dx)<u.d(40)){
      cancelChild(e);buzz();h.post(close);return true;
     }
     boolean swiping=(mode==0&&p.getBoolean("swipe",true))||(mode==2&&pages>1&&startY>u.d(26));
@@ -335,7 +367,7 @@ public class DockOverlay extends Service {
      else{page=Rules.pageIndex(page,dir,pages);show(2);}
      return true;
     }
-    if((mode==0||(mode==1&&startX<u.d(82)&&startY>u.d(30)&&startY<u.d(90)))&&p.getBoolean("volume",true)&&Math.abs(dy)>u.d(14)&&Math.abs(dy)>Math.abs(dx)*1.3f){
+    if((mode==0||(mode==1&&startX<u.d(82)&&startY>u.d(90)&&startY<u.d(155)))&&p.getBoolean("volume",true)&&Math.abs(dy)>u.d(14)&&Math.abs(dy)>Math.abs(dx)*1.3f){
      cancelChild(e);vertical=true;buzz();
     }
    }
@@ -456,23 +488,24 @@ public class DockOverlay extends Service {
   if(root!=null&&!root.isAttachedToWindow())remove();
   hidden=shouldHide();
   if(hidden){m=mode=0;h.removeCallbacks(single);h.removeCallbacks(close);}
-  int height=Math.max(24,Math.min(96,p.getInt("h",40)));
-  int width=m==0?u.d(p.getInt("w",124)):Math.min(u.d(358),getResources().getDisplayMetrics().widthPixels-u.d(20));
+  int height=Rules.notchHeight(p.getInt("h",36));
+  boolean active=playing(player);
+  int available=Math.max(u.d(100),getResources().getDisplayMetrics().widthPixels-u.d(20));
+  int neck=Math.min(u.d(Rules.notchWidth(p.getInt("w",150),false)),available);
+  int width=m==0?Math.min(u.d(Rules.notchWidth(p.getInt("w",150),active)),available):Math.min(u.d(350),available);
   WindowManager.LayoutParams lp=new WindowManager.LayoutParams(width,m==0?u.d(height):-2,host==overlayHost?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN|WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,PixelFormat.TRANSLUCENT);
   if(hidden){lp.flags|=WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;lp.alpha=0f;}
-  else lp.alpha=Math.max(.15f,Math.min(1f,p.getInt("opacity",100)/100f));
+  else lp.alpha=1f;
   boolean blur=m!=0&&Build.VERSION.SDK_INT>=31&&p.getBoolean("blur",false)&&wm.isCrossWindowBlurEnabled();
   if(blur){lp.flags|=WindowManager.LayoutParams.FLAG_BLUR_BEHIND;lp.setBlurBehindRadius(u.d(12));}
   lp.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;lp.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
-  lp.setFitInsetsTypes(0);lp.y=u.d(p.getInt("y",0)+(m==0?0:Math.max(height+2,42)));
+  lp.setFitInsetsTypes(0);lp.y=0;
   LinearLayout b;
-  if(m==0)b=small(height);
+  if(m==0)b=small(height,active);
   else{
    b=u.box(true);
-   GradientDrawable panel=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-      new int[]{Color.rgb(23+Color.red(accent)/20,23+Color.green(accent)/20,25+Color.blue(accent)/20),0xff101011});
-   panel.setCornerRadius(u.d(30));panel.setStroke(1,0x29ffffff);
-   b.setBackground(panel);u.pad(b,18,8);
+   b.setBackground(new NotchShape(getResources().getDisplayMetrics().density,true,neck));
+   b.setPadding(u.d(18),u.d(Math.max(height+5,45)),u.d(18),u.d(10));
    FrameLayout grip=new FrameLayout(this);
    View strip=new View(this);u.bg(strip,0x708e98a5,2);
    grip.addView(strip,new FrameLayout.LayoutParams(u.d(35),u.d(4),Gravity.CENTER));
@@ -501,9 +534,9 @@ public class DockOverlay extends Service {
    }else{FrameLayout frame=(FrameLayout)root;frame.removeAllViews();frame.addView(b);wm.updateViewLayout(frame,lp);}
 
    if(animate&&!hidden&&android.animation.ValueAnimator.areAnimatorsEnabled()){
-    b.setPivotY(0);b.setAlpha(.55f);b.setScaleX(m==0?1.08f:(float)u.d(p.getInt("w",124))/width);
+    b.setPivotY(0);b.setAlpha(1f);b.setScaleX(m==0?1f:(float)neck/width);
     b.setScaleY(m==0?.86f:.24f);
-    b.animate().alpha(1).scaleX(1).scaleY(1).setInterpolator(new android.view.animation.OvershootInterpolator(.65f)).setDuration(m==0?165:250).start();
+    b.animate().alpha(1).scaleX(1).scaleY(1).setInterpolator(new android.view.animation.DecelerateInterpolator()).setDuration(m==0?165:250).start();
    }
   }catch(RuntimeException e){
    remove();error=e.getClass().getSimpleName();android.util.Log.w("QuickDock","Window unavailable",e);

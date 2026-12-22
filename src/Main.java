@@ -73,7 +73,7 @@ public class Main extends Activity {
   LinearLayout row=u.box(false);u.pad(row,3,0);
   TextView caption=u.label(t,15,u.text);caption.setGravity(19);u.flex(row,caption);
   String unit=key.equals("timeout")?" с":key.equals("opacity")?"%":"";
-  int n=p.getInt(key,def);TextView value=u.label(n+unit,14,accent);
+  int n=Math.max(min,Math.min(max,p.getInt(key,def)));TextView value=u.label(n+unit,14,accent);
   u.bg(value,u.surface,9);u.pad(value,9,3);row.addView(value);body.addView(row);
   SeekBar s=new SeekBar(this);s.setMax(max-min);
   s.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));
@@ -137,7 +137,7 @@ public class Main extends Activity {
  void gestures(){
   heading("Управление");
   toggle("swipe","Свайп для смены трека",true);
-  toggle("double","Двойной тап по обложке",true);
+  toggle("double","Двойной тап слева",true);
   toggle("volume","Свайп для громкости",true);
   toggle("haptic","Тактильный отклик",true);
   note("Влево — следующий трек, вправо — предыдущий. Вверх и вниз — громкость. Двойной тап слева ставит на паузу или продолжает трек. Отключи его для мгновенного открытия плеера.");
@@ -152,10 +152,8 @@ public class Main extends Activity {
   heading("Тема настроек");
   action(u.light?"Сменить на тёмную":"Сменить на светлую",this::theme);
   heading("Форма");
-  choice("style",new String[]{"Своя","Капсула","Контур"},0);
-  slider("w","Ширина",100,230,124);slider("h","Высота",30,60,40);slider("y","Отступ сверху",0,160,0);
-  if(p.getInt("style",0)!=1)slider("r","Скругление",0,32,14);
-  slider("opacity","Непрозрачность",55,100,100);
+  slider("w","Ширина",120,210,150);slider("h","Высота",30,56,36);
+  note("Вырез примыкает к верхней границе. В покое он пустой; при воспроизведении появляются обложка и прогресс.");
   heading("Акцент");
   LinearLayout colors=u.box(false);
   for(int color:new int[]{Rules.DEFAULT_ACCENT,0xff94f5d6,0xffc7b5ff,0xffff91b1,0xffc8ceda,0xffffffff}){
@@ -295,10 +293,10 @@ public class Main extends Activity {
    {
     link("Настройки батареи",getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()),new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));
     action("Восстановить островок",()->{
-     p.edit().putBoolean("on",true).putBoolean("full",false).putBoolean("land",false).putInt("opacity",100).putInt("y",12).apply();
+     p.edit().putBoolean("on",true).putBoolean("full",false).putBoolean("land",false).putInt("w",150).putInt("h",36).apply();
      draw();reconnect(true);
     });
-    note("Восстановление сбросит положение, прозрачность и общее скрытие.");
+    note("Восстановление сбросит размеры и общее скрытие.");
    }
    u.gap(body,10);
   }

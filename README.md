@@ -1,3 +1,6 @@
+## v0.4.5 — edge-attached notch
+QuickDock has an original tapered notch attached to the top edge, with no visible icons when idle or paused. Active music expands the width and displays artwork (if available) and a segmented playback progress indicator. Left and right touch areas retain music and app gestures. Expanded panels have their own connected silhouette; the preview uses the same compact shape. Android may reserve parts of the status bar or camera area on certain devices.
+
 ## v0.4.4 — island startup recovery
 The island runs in a user-enabled foreground service, independently of notification listener access. Enable either Accessibility or Display over other apps, then open QuickDock and enable the island. Notification access is optional and used for media and VPN controls. If the island is missing, expand the status panel and tap Восстановить островок; this resets position, opacity, and global hiding. If overlay permission is available, recovery uses the ordinary application overlay for that session. Existing package IDs and notification/accessibility component names remain unchanged.
 
