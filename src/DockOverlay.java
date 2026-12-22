@@ -214,7 +214,7 @@ public class DockOverlay extends Service {
     }else{
      View progress=new PlaybackMeter(this);
      progress.setContentDescription("Воспроизведение");
-     side.addView(progress,u.d(28),u.d(16));
+     side.addView(progress,u.d(28),u.d(Math.min(16,height-6)));
     }
    }
    side.setContentDescription(panelOpen?"Свернуть":j==1?"Музыка":"Приложения");
@@ -509,11 +509,8 @@ public class DockOverlay extends Service {
   if(hidden){m=mode=0;h.removeCallbacks(single);h.removeCallbacks(close);}
   float density=getResources().getDisplayMetrics().density;
   int height=Rules.notchHeight(p.getInt("h",Rules.NOTCH_HEIGHT));
-  // Preserve the actual physical cutout if it is taller than the chosen notch.
-  try{
-   DisplayCutout cut=wm.getCurrentWindowMetrics().getWindowInsets().getDisplayCutout();
-   if(cut!=null&&cut.getSafeInsetTop()>0)height=Math.max(height,(int)Math.ceil(cut.getSafeInsetTop()/density)+2);
-  }catch(RuntimeException ignored){}
+  // The chosen height is authoritative in both overlay modes and the preview.
+  // A camera/status-bar safe inset is not the height of the user's notch.
   boolean active=playing(player);
   int screen=getResources().getDisplayMetrics().widthPixels;
   try{screen=wm.getCurrentWindowMetrics().getBounds().width();}catch(RuntimeException ignored){}
