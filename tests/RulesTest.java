@@ -1,12 +1,15 @@
 package dev.quickdock.island;
 public class RulesTest {
  public static void main(String[] args){
-  assert Rules.notchWidth(124,false)==124;
-  assert Rules.notchWidth(124,true)==176;
-  assert Rules.notchWidth(210,true)==250;
-  assert Rules.notchWidth(-1,false)==120;
-  assert Rules.notchHeight(96)==56;
-  assert Rules.notchHeight(10)==30;
+  assert Rules.notchWidth(Rules.NOTCH_WIDTH,false)==166;
+  assert Rules.notchWidth(Rules.NOTCH_WIDTH,true)==200;
+  assert Rules.notchWidth(210,true)==244;
+  assert Rules.notchWidth(-1,false)==138;
+  assert Rules.notchHeight(96)==34;
+  assert Rules.notchHeight(10)==22;
+  assert Rules.panelWidth(384)==342;
+  assert Rules.panelWidth(600)==350;
+  assert Rules.NOTCH_HEIGHT*6<Rules.NOTCH_WIDTH;
   assert !Rules.hasOverlayAccess(false,false);
   assert Rules.hasOverlayAccess(true,false);
   assert Rules.hasOverlayAccess(false,true);

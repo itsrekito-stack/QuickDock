@@ -9,15 +9,15 @@ final class IslandPreview extends View {
  private final Path notch=new Path();
  IslandPreview(Context context,UI ui){super(context);this.ui=ui;setContentDescription("Предпросмотр островка. Открыть настройки вида");}
  @Override protected void onDraw(Canvas c){
-  float w=getWidth(),h=getHeight(),unit=Math.min(w/310f,h/88f);
+  float w=getWidth(),h=getHeight(),unit=Math.min(w/390f,h/88f);
   if(unit<=0)return;
-  float screen=288*unit,left=(w-screen)/2,top=10*unit;
+  float screen=368*unit,left=(w-screen)/2,top=10*unit;
   ink.setShader(new LinearGradient(left,top,left+screen,top+h,new int[]{0xff334875,0xff121c34},null,Shader.TileMode.CLAMP));
   c.drawRoundRect(left,top,left+screen,h+22*unit,17*unit,17*unit,ink);
   ink.setShader(null);
-  float nw=Rules.notchWidth(ui.p.getInt("w",150),false)*unit;
-  float nh=Rules.notchHeight(ui.p.getInt("h",36))*unit;
+  float nw=Rules.notchWidth(ui.p.getInt("w",Rules.NOTCH_WIDTH),false)*unit;
+  float nh=Rules.notchHeight(ui.p.getInt("h",Rules.NOTCH_HEIGHT))*unit;
   c.save();c.translate((w-nw)/2,top);
-  NotchShape.outline(notch,nw,nh,unit,false,0);ink.setColor(Color.BLACK);c.drawPath(notch,ink);c.restore();
+  NotchShape.outline(notch,nw,nh,unit);ink.setColor(Color.BLACK);c.drawPath(notch,ink);c.restore();
  }
 }

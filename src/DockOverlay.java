@@ -55,7 +55,7 @@ public class DockOverlay extends Service {
  };
  boolean unlocked(){return getSystemService(PowerManager.class).isInteractive()&&!getSystemService(KeyguardManager.class).isKeyguardLocked();}
  final Handler h=new Handler(Looper.getMainLooper());
- UI u; SharedPreferences p; WindowManager wm; View root; Context host,overlayHost;
+ UI u; SharedPreferences p; WindowManager wm; View root,anchor; Context host,overlayHost;
  MediaSessionManager sessions; MediaController player;
  Bitmap art; int mode,accent; boolean ready;
  Notification.Action vpn;
@@ -197,13 +197,13 @@ public class DockOverlay extends Service {
  }
  // The compact state contains no decorative icons. The gesture hit areas
  // still exist, even if the media service is disconnected or paused.
- LinearLayout small(int height,boolean active){
+ LinearLayout small(int height,boolean active,boolean panelOpen){
   LinearLayout b=u.box(false);
-  b.setBackground(new NotchShape(getResources().getDisplayMetrics().density,false,0));
+  b.setBackground(new NotchShape(getResources().getDisplayMetrics().density));
   for(int j=1;j<=2;j++){
    int target=j;LinearLayout side=u.box(false);side.setGravity(j==1?19:21);
-   side.setPadding(u.d(20),0,u.d(20),u.d(2));
-   int size=Math.min(height-10,28);
+   side.setPadding(u.d(21),0,u.d(21),u.d(2));
+   int size=Math.min(height-6,22);
    if(active){
     if(j==1){
      if(art!=null)side.addView(cover(size),u.d(size),u.d(size));
@@ -214,12 +214,17 @@ public class DockOverlay extends Service {
     }else{
      View progress=new PlaybackMeter(this);
      progress.setContentDescription("Воспроизведение");
-     side.addView(progress,u.d(32),u.d(20));
+     side.addView(progress,u.d(28),u.d(16));
     }
    }
-   side.setContentDescription(j==1?"Музыка":"Приложения");
-   side.setOnClickListener(v->tap(target));
-   side.setOnLongClickListener(v->{h.removeCallbacks(single);settings();return true;});
+   side.setContentDescription(panelOpen?"Свернуть":j==1?"Музыка":"Приложения");
+   side.setOnClickListener(v->{if(panelOpen)show(0);else tap(target);});
+   side.setOnLongClickListener(v->{
+    h.removeCallbacks(single);
+    if(panelOpen||target==2){snoozed=true;show(0);toast("Островок скрыт до выключения экрана");}
+    else settings();
+    return true;
+   });
    b.addView(side,new LinearLayout.LayoutParams(0,-1,1));
   }return b;
  }
@@ -251,11 +256,11 @@ public class DockOverlay extends Service {
   TextView t=u.label(s,size,color);t.setSingleLine();t.setEllipsize(TextUtils.TruncateAt.END);t.setGravity(19);return t;
  }
  void music(LinearLayout b){
-  LinearLayout row=u.box(false);View im=cover(62);
+  LinearLayout row=u.box(false);View im=cover(52);
   im.setContentDescription("Открыть плеер");
   im.setOnClickListener(v->launch(getPackageManager().getLaunchIntentForPackage(p.getString("preferred","").isEmpty()?p.getString("package","com.google.android.apps.youtube.music"):p.getString("preferred",""))));
-  row.addView(im,u.d(62),u.d(62));u.gap(row,13);LinearLayout info=u.box(true);
-  TextView title=line(p.getString("title","Музыка"),18,-1);
+  row.addView(im,u.d(52),u.d(52));u.gap(row,12);LinearLayout info=u.box(true);
+  TextView title=line(p.getString("title","Музыка"),16,-1);
   title.setSingleLine(false);title.setMaxLines(2);info.addView(title);
   String artist=p.getString("artist","Запусти первый трек");
   if(!artist.isEmpty()){u.gap(info,3);info.addView(line(artist,13,UI.grey));}
@@ -264,16 +269,17 @@ public class DockOverlay extends Service {
   long duration=md==null?0:md.getLong(MediaMetadata.METADATA_KEY_DURATION);
   PlaybackState st=player==null?null:player.getPlaybackState();
   if(duration>0&&st!=null&&st.getPosition()>=0)timeline(b,player,duration,st);
-  else u.gap(b,14);
-  LinearLayout controls=u.box(false);
+  else u.gap(b,8);
+  LinearLayout controls=u.box(false);controls.setGravity(Gravity.CENTER);
   boolean pause=playing(player);
   for(int j=-1;j<=1;j++){
    int cmd=j;
    Glyph key=new Glyph(this,j==0&&pause?Glyph.PAUSE:j,j==0?Color.BLACK:Color.WHITE);
    key.setContentDescription(j<0?"Предыдущий":j>0?"Следующий":pause?"Пауза":"Воспроизвести");
-   u.bg(key,j==0?accent:UI.card,26);key.setOnClickListener(v->control(cmd));
-   controls.addView(key,new LinearLayout.LayoutParams(0,u.d(52),j==0?1.3f:1));
-   if(j!=1)u.gap(controls,8);
+   if(j==0)u.bg(key,accent,22);
+   key.setOnClickListener(v->control(cmd));
+   controls.addView(key,new LinearLayout.LayoutParams(u.d(j==0?44:48),u.d(44)));
+   if(j!=1)u.gap(controls,14);
   }
   b.addView(controls);
  }
@@ -287,12 +293,12 @@ public class DockOverlay extends Service {
   LinearLayout bar=u.box(false);
   TextView elapsed=u.label(clock(0),11,UI.grey);
   bar.addView(elapsed);
-  SeekBar seek=new SeekBar(this);seek.setMax(10000);seek.setMinimumHeight(u.d(42));
+  SeekBar seek=new SeekBar(this);seek.setMax(10000);seek.setMinimumHeight(u.d(32));
   seek.setContentDescription("Позиция воспроизведения");
   android.content.res.ColorStateList tint=android.content.res.ColorStateList.valueOf(accent);
   seek.setProgressTintList(tint);seek.setThumbTintList(tint);
   if((state.getActions()&PlaybackState.ACTION_SEEK_TO)==0){seek.setEnabled(false);seek.setThumb(null);}
-  u.flex(bar,seek);bar.addView(u.label(clock(duration),11,UI.grey));b.addView(bar);
+  bar.addView(seek,new LinearLayout.LayoutParams(0,u.d(32),1));bar.addView(u.label(clock(duration),11,UI.grey));b.addView(bar);
   seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
    public void onStartTrackingTouch(SeekBar s){dragging=true;}
    public void onProgressChanged(SeekBar s,int i,boolean user){if(user)elapsed.setText(clock(i*duration/10000));}
@@ -346,7 +352,19 @@ public class DockOverlay extends Service {
   }
   public boolean dispatchTouchEvent(MotionEvent e){
    int a=e.getActionMasked();
-   if(a==MotionEvent.ACTION_OUTSIDE){h.removeCallbacks(single);if(mode!=0)h.post(close);return false;}
+   if(a==MotionEvent.ACTION_OUTSIDE){
+    h.removeCallbacks(single);
+    if(mode!=0){
+     int[] pos=new int[2];
+     if(anchor!=null&&anchor.isAttachedToWindow()){
+      anchor.getLocationOnScreen(pos);
+      float x=e.getRawX(),y=e.getRawY();
+      if(x>=pos[0]&&x<pos[0]+anchor.getWidth()&&y>=pos[1]&&y<pos[1]+anchor.getHeight())return false;
+     }
+     h.post(close);
+    }
+    return false;
+   }
    if(a==MotionEvent.ACTION_DOWN){
     if(mode==0&&h.hasCallbacks(single)){h.removeCallbacks(single);h.postDelayed(single,650);}
     initialMode=mode;startX=e.getX();startY=lastY=e.getY();vertical=consumed=false;
@@ -357,17 +375,17 @@ public class DockOverlay extends Service {
    if(initialMode!=mode)return true;
    float dx=e.getX()-startX,dy=e.getY()-startY;
    if(a==MotionEvent.ACTION_MOVE&&!consumed){
-    if(mode!=0&&startY<u.d(95)&&dy<-u.d(16)&&Math.abs(dx)<u.d(40)){
+    if(mode!=0&&startY<u.d(70)&&dy<-u.d(16)&&Math.abs(dx)<u.d(40)){
      cancelChild(e);buzz();h.post(close);return true;
     }
-    boolean swiping=(mode==0&&p.getBoolean("swipe",true))||(mode==2&&pages>1&&startY>u.d(26));
+    boolean swiping=(mode==0&&p.getBoolean("swipe",true))||(mode==2&&pages>1);
     if(swiping&&Rules.horizontal(dx,dy,u.d(26))){
      cancelChild(e);buzz();int dir=dx<0?1:-1;
      if(mode==0)control(dir);
      else{page=Rules.pageIndex(page,dir,pages);show(2);}
      return true;
     }
-    if((mode==0||(mode==1&&startX<u.d(82)&&startY>u.d(90)&&startY<u.d(155)))&&p.getBoolean("volume",true)&&Math.abs(dy)>u.d(14)&&Math.abs(dy)>Math.abs(dx)*1.3f){
+    if((mode==0||(mode==1&&startX<u.d(82)&&startY<u.d(65)))&&p.getBoolean("volume",true)&&Math.abs(dy)>u.d(14)&&Math.abs(dy)>Math.abs(dx)*1.3f){
      cancelChild(e);vertical=true;buzz();
     }
    }
@@ -436,7 +454,7 @@ public class DockOverlay extends Service {
    try{
     ApplicationInfo a=pm.getApplicationInfo(k,0);
     if(count%cols==0){row=u.box(false);items.addView(row,-1,-2);}
-    LinearLayout tile=u.box(true);tile.setGravity(17);u.pad(tile,2,6);ImageView im=new ImageView(this);im.setImageDrawable(a.loadIcon(pm));tile.addView(im,u.d(48-2*cols),u.d(48-2*cols));u.gap(tile,4);
+    LinearLayout tile=u.box(true);tile.setGravity(17);u.pad(tile,2,4);ImageView im=new ImageView(this);im.setImageDrawable(a.loadIcon(pm));tile.addView(im,u.d(Math.min(42,48-2*cols)),u.d(Math.min(42,48-2*cols)));u.gap(tile,4);
     TextView name=line(a.loadLabel(pm).toString(),11,-1);name.setGravity(17);tile.setContentDescription(a.loadLabel(pm));
     if(p.getBoolean("labels",true))tile.addView(name,-1,-2);
     tile.setOnLongClickListener(v->{launch(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+k)));return true;});
@@ -457,12 +475,13 @@ public class DockOverlay extends Service {
   Notification.Action action=vpn;
   if(action!=null){
    TextView button=u.btn("Amnezia  ·  "+action.title,()->{if(!unlocked())return;try{if(vpn==null||!Objects.equals(vpn.title,action.title)){refresh();return;}vpn.actionIntent.send();show(0);}catch(PendingIntent.CanceledException e){toast("Кнопка уже недоступна");scan();}});
-   button.setTextColor(accent);b.addView(button,-1,-2);
+   button.setTextColor(accent);u.pad(button,10,5);button.setMinHeight(u.d(40));b.addView(button,-1,u.d(42));
   }else if(pm.getLaunchIntentForPackage("org.amnezia.vpn")!=null)b.addView(u.btn("Открыть Amnezia",()->launch(pm.getLaunchIntentForPackage("org.amnezia.vpn"))),-1,-2);
  }
  void stopTimer(){if(tick!=null)h.removeCallbacks(tick);tick=null;dragging=false;}
  void resetClose(){h.removeCallbacks(close);if(mode!=0)h.postDelayed(close,p.getInt("timeout",15)*1000L);}
- void remove(){h.removeCallbacks(checkBars);full=navHidden=hidden=false;h.removeCallbacks(single);stopTimer();h.removeCallbacks(close);if(root!=null){try{wm.removeViewImmediate(root);}catch(Exception ignored){}root=null;}}
+ void removeAnchor(){if(anchor!=null){try{wm.removeViewImmediate(anchor);}catch(Exception ignored){}anchor=null;}}
+ void remove(){removeAnchor();h.removeCallbacks(checkBars);full=navHidden=hidden=false;h.removeCallbacks(single);stopTimer();h.removeCallbacks(close);if(root!=null){try{wm.removeViewImmediate(root);}catch(Exception ignored){}root=null;}}
  public void onConfigurationChanged(android.content.res.Configuration c){super.onConfigurationChanged(c);if(ready)show(0);if(root!=null){root.requestApplyInsets();sampleBars();}}
  void show(int m){
   if(!ready)return;error="";stopTimer();torch.button=null;
@@ -488,40 +507,35 @@ public class DockOverlay extends Service {
   if(root!=null&&!root.isAttachedToWindow())remove();
   hidden=shouldHide();
   if(hidden){m=mode=0;h.removeCallbacks(single);h.removeCallbacks(close);}
-  int height=Rules.notchHeight(p.getInt("h",36));
+  float density=getResources().getDisplayMetrics().density;
+  int height=Rules.notchHeight(p.getInt("h",Rules.NOTCH_HEIGHT));
+  // Preserve the actual physical cutout if it is taller than the chosen notch.
+  try{
+   DisplayCutout cut=wm.getCurrentWindowMetrics().getWindowInsets().getDisplayCutout();
+   if(cut!=null&&cut.getSafeInsetTop()>0)height=Math.max(height,(int)Math.ceil(cut.getSafeInsetTop()/density)+2);
+  }catch(RuntimeException ignored){}
   boolean active=playing(player);
-  int available=Math.max(u.d(100),getResources().getDisplayMetrics().widthPixels-u.d(20));
-  int neck=Math.min(u.d(Rules.notchWidth(p.getInt("w",150),false)),available);
-  int width=m==0?Math.min(u.d(Rules.notchWidth(p.getInt("w",150),active)),available):Math.min(u.d(350),available);
-  WindowManager.LayoutParams lp=new WindowManager.LayoutParams(width,m==0?u.d(height):-2,host==overlayHost?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN|WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,PixelFormat.TRANSLUCENT);
+  int screen=getResources().getDisplayMetrics().widthPixels;
+  try{screen=wm.getCurrentWindowMetrics().getBounds().width();}catch(RuntimeException ignored){}
+  int available=Math.max(1,screen-u.d(20));
+  int neck=Math.min(u.d(Rules.notchWidth(p.getInt("w",Rules.NOTCH_WIDTH),active)),available);
+  int width=m==0?neck:Math.min(available,u.d(Rules.panelWidth(Math.round(screen/density))));
+  int type=host==overlayHost?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY;
+  int flags=WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN|WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;
+  WindowManager.LayoutParams lp=new WindowManager.LayoutParams(width,m==0?u.d(height):-2,type,flags,PixelFormat.TRANSLUCENT);
   if(hidden){lp.flags|=WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;lp.alpha=0f;}
   else lp.alpha=1f;
   boolean blur=m!=0&&Build.VERSION.SDK_INT>=31&&p.getBoolean("blur",false)&&wm.isCrossWindowBlurEnabled();
   if(blur){lp.flags|=WindowManager.LayoutParams.FLAG_BLUR_BEHIND;lp.setBlurBehindRadius(u.d(12));}
   lp.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;lp.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
-  lp.setFitInsetsTypes(0);lp.y=0;
+  lp.setFitInsetsTypes(0);lp.y=m==0?0:u.d(height+6);
   LinearLayout b;
-  if(m==0)b=small(height,active);
+  if(m==0)b=small(height,active,false);
   else{
    b=u.box(true);
-   b.setBackground(new NotchShape(getResources().getDisplayMetrics().density,true,neck));
-   b.setPadding(u.d(18),u.d(Math.max(height+5,45)),u.d(18),u.d(10));
-   FrameLayout grip=new FrameLayout(this);
-   View strip=new View(this);u.bg(strip,0x708e98a5,2);
-   grip.addView(strip,new FrameLayout.LayoutParams(u.d(35),u.d(4),Gravity.CENTER));
-   grip.setContentDescription("Свернуть");grip.setOnClickListener(v->show(0));
-   grip.setOnLongClickListener(v->{settings();return true;});
-   TextView hide=u.label("Скрыть",12,UI.grey);
-   hide.setContentDescription("Скрыть до выключения экрана");
-   u.pad(hide,10,0);
-   hide.setOnClickListener(v->{
-    buzz();snoozed=true;show(0);
-    toast("Островок скрыт до выключения экрана");
-   });
-   grip.addView(hide,new FrameLayout.LayoutParams(-2,-1,Gravity.END|Gravity.CENTER_VERTICAL));
-   b.addView(grip,-1,u.d(38));u.gap(b,4);
+   u.bg(b,0xff101114,23);
+   b.setPadding(u.d(14),u.d(14),u.d(14),u.d(12));
    if(m==1)music(b);else apps(b);
-   u.gap(b,9);
   }
   try{
    if(root==null){
@@ -533,10 +547,24 @@ public class DockOverlay extends Service {
     root=frame;frame.addView(b);wm.addView(frame,lp);
    }else{FrameLayout frame=(FrameLayout)root;frame.removeAllViews();frame.addView(b);wm.updateViewLayout(frame,lp);}
 
-   if(animate&&!hidden&&android.animation.ValueAnimator.areAnimatorsEnabled()){
-    b.setPivotY(0);b.setAlpha(1f);b.setScaleX(m==0?1f:(float)neck/width);
-    b.setScaleY(m==0?.86f:.24f);
-    b.animate().alpha(1).scaleX(1).scaleY(1).setInterpolator(new android.view.animation.DecelerateInterpolator()).setDuration(m==0?165:250).start();
+   if(m==0||hidden)removeAnchor();
+   else{
+    // Independent compact window: transparent margins of the expanded card
+    // must not intercept status-bar or camera-area touches.
+    WindowManager.LayoutParams ap=new WindowManager.LayoutParams(neck,u.d(height),type,
+      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
+    ap.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;ap.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+    ap.setFitInsetsTypes(0);ap.y=0;
+    LinearLayout compact=small(height,active,true);
+    if(anchor==null||!anchor.isAttachedToWindow()){
+     removeAnchor();FrameLayout frame=new FrameLayout(host);frame.addView(compact);anchor=frame;wm.addView(frame,ap);
+    }else{
+     FrameLayout frame=(FrameLayout)anchor;frame.removeAllViews();frame.addView(compact);wm.updateViewLayout(frame,ap);
+    }
+   }
+   if(animate&&!hidden&&m!=0&&android.animation.ValueAnimator.areAnimatorsEnabled()){
+    b.setAlpha(0f);b.setTranslationY(-u.d(5));
+    b.animate().alpha(1).translationY(0).setInterpolator(new android.view.animation.DecelerateInterpolator()).setDuration(150).start();
    }
   }catch(RuntimeException e){
    remove();error=e.getClass().getSimpleName();android.util.Log.w("QuickDock","Window unavailable",e);

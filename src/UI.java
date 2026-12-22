@@ -43,7 +43,11 @@ class UI {
  }
  final Context c;
  final SharedPreferences p;
- UI(Context c){this.c=c;p=c.getSharedPreferences("dock",0);palette();}
+ UI(Context c){this.c=c;p=c.getSharedPreferences("dock",0);
+  if(!p.getBoolean("lowProfileV1",false)){
+   p.edit().putInt("w",Rules.NOTCH_WIDTH).putInt("h",Rules.NOTCH_HEIGHT).putBoolean("lowProfileV1",true).apply();
+  }
+  palette();}
  int d(int n){return Math.round(c.getResources().getDisplayMetrics().density*n);}
  LinearLayout box(boolean vertical){
   LinearLayout b=new LinearLayout(c); b.setOrientation(vertical?1:0);b.setGravity(Gravity.CENTER_VERTICAL);return b;

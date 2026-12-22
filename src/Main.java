@@ -152,7 +152,7 @@ public class Main extends Activity {
   heading("Тема настроек");
   action(u.light?"Сменить на тёмную":"Сменить на светлую",this::theme);
   heading("Форма");
-  slider("w","Ширина",120,210,150);slider("h","Высота",30,56,36);
+  slider("w","Ширина",138,210,Rules.NOTCH_WIDTH);slider("h","Высота",22,34,Rules.NOTCH_HEIGHT);
   note("Вырез примыкает к верхней границе. В покое он пустой; при воспроизведении появляются обложка и прогресс.");
   heading("Акцент");
   LinearLayout colors=u.box(false);
@@ -216,7 +216,7 @@ public class Main extends Activity {
   String[] options={"На полном экране","При повороте экрана","Никогда"};
   String[] hints={"В ленте и при обычном просмотре островок виден. Когда видео скрывает системные панели, островок исчезает.",
                   "Запасной режим для прошивок, которые не сообщают о скрытии строки состояния. Работает и в ленте.",
-                  "Островок остаётся даже поверх видео. Кнопка «Скрыть» по-прежнему работает."};
+                  "Островок остаётся даже поверх видео. Удерживай правую половину выреза, чтобы скрыть островок до выключения экрана."};
   int selected=p.getInt("videoMode",0);
   for(int j=0;j<options.length;j++){
    int mode=j;
@@ -293,7 +293,7 @@ public class Main extends Activity {
    {
     link("Настройки батареи",getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()),new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));
     action("Восстановить островок",()->{
-     p.edit().putBoolean("on",true).putBoolean("full",false).putBoolean("land",false).putInt("w",150).putInt("h",36).apply();
+     p.edit().putBoolean("on",true).putBoolean("full",false).putBoolean("land",false).putInt("w",Rules.NOTCH_WIDTH).putInt("h",Rules.NOTCH_HEIGHT).apply();
      draw();reconnect(true);
     });
     note("Восстановление сбросит размеры и общее скрытие.");

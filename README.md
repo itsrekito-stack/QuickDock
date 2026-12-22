@@ -1,3 +1,6 @@
+## v0.4.6 — low-profile shape and independent card
+Wider, shallower notch with continuous curved sides and no visible idle content. Existing dimensions migrate once to 166 × 26 dp; physical cutout clearance can increase height. The expanded player or launcher is a separate card below the notch, so wide transparent margins do not intercept status-bar touches. Tap the notch or swipe upward to close the card; long-press the right half of the notch to hide until the next screen wake. Music controls and launcher spacing have been compacted.
+
 ## v0.4.5 — edge-attached notch
 QuickDock has an original tapered notch attached to the top edge, with no visible icons when idle or paused. Active music expands the width and displays artwork (if available) and a segmented playback progress indicator. Left and right touch areas retain music and app gestures. Expanded panels have their own connected silhouette; the preview uses the same compact shape. Android may reserve parts of the status bar or camera area on certain devices.
 
