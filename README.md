@@ -1,3 +1,6 @@
+## v0.4.8 — adjustable notch height
+Height now follows the selected 18–64 dp range in the live island and preview rather than being overridden by the camera/status-bar safe inset. A height below the physical camera cutout can leave part of the cutout visible.
+
 ## v0.4.6 — low-profile shape and independent card
 Wider, shallower notch with continuous curved sides and no visible idle content. Existing dimensions migrate once to 166 × 26 dp; physical cutout clearance can increase height. The expanded player or launcher is a separate card below the notch, so wide transparent margins do not intercept status-bar touches. Tap the notch or swipe upward to close the card; long-press the right half of the notch to hide until the next screen wake. Music controls and launcher spacing have been compacted.
 
