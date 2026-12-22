@@ -5,8 +5,13 @@ public class RulesTest {
   assert Rules.notchWidth(Rules.NOTCH_WIDTH,true)==200;
   assert Rules.notchWidth(210,true)==244;
   assert Rules.notchWidth(-1,false)==138;
-  assert Rules.notchHeight(96)==34;
-  assert Rules.notchHeight(10)==22;
+  assert Rules.notchHeight(96)==64;
+  assert Rules.notchHeight(10)==18;
+  assert Rules.notchHeight(Rules.NOTCH_HEIGHT)==26;
+  for(int h=Rules.NOTCH_MIN_HEIGHT;h<=Rules.NOTCH_MAX_HEIGHT;h++){
+   assert Rules.notchHeight(h)==h : "The slider must preserve every selected height";
+   assert Math.min(16,h-6)>0 && Math.min(16,h-6)<=h;
+  }
   assert Rules.panelWidth(384)==342;
   assert Rules.panelWidth(600)==350;
   assert Rules.NOTCH_HEIGHT*6<Rules.NOTCH_WIDTH;
