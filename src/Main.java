@@ -72,7 +72,7 @@ public class Main extends Activity {
  void slider(String key,String t,int min,int max,int def){
   LinearLayout row=u.box(false);u.pad(row,3,0);
   TextView caption=u.label(t,15,u.text);caption.setGravity(19);u.flex(row,caption);
-  String unit=key.equals("timeout")?" с":key.equals("opacity")?"%":"";
+  String unit=key.equals("timeout")?" с":key.equals("opacity")?"%":key.equals("h")||key.equals("w")?" dp":"";
   int n=Math.max(min,Math.min(max,p.getInt(key,def)));TextView value=u.label(n+unit,14,accent);
   u.bg(value,u.surface,9);u.pad(value,9,3);row.addView(value);body.addView(row);
   SeekBar s=new SeekBar(this);s.setMax(max-min);
@@ -152,8 +152,8 @@ public class Main extends Activity {
   heading("Тема настроек");
   action(u.light?"Сменить на тёмную":"Сменить на светлую",this::theme);
   heading("Форма");
-  slider("w","Ширина",138,210,Rules.NOTCH_WIDTH);slider("h","Высота",22,34,Rules.NOTCH_HEIGHT);
-  note("Вырез примыкает к верхней границе. В покое он пустой; при воспроизведении появляются обложка и прогресс.");
+  slider("w","Ширина",138,210,Rules.NOTCH_WIDTH);slider("h","Высота",Rules.NOTCH_MIN_HEIGHT,Rules.NOTCH_MAX_HEIGHT,Rules.NOTCH_HEIGHT);
+  note("Высота применяется напрямую. Если она меньше области камеры, вырез камеры может выступать за островок. В покое островок пустой; при воспроизведении появляются обложка и прогресс.");
   heading("Акцент");
   LinearLayout colors=u.box(false);
   for(int color:new int[]{Rules.DEFAULT_ACCENT,0xff94f5d6,0xffc7b5ff,0xffff91b1,0xffc8ceda,0xffffffff}){
