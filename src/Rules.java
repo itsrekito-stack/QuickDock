@@ -18,8 +18,8 @@ final class Rules {
    name.startsWith("revancedyoutube")||name.startsWith("rvxyoutube");
  }
  static boolean hasOverlayAccess(boolean accessibility,boolean drawOverlays){return accessibility||drawOverlays;}
- static final int NOTCH_WIDTH=166,NOTCH_HEIGHT=26;
- static int notchHeight(int saved){return Math.max(22,Math.min(34,saved));}
+ static final int NOTCH_WIDTH=166,NOTCH_HEIGHT=26,NOTCH_MIN_HEIGHT=18,NOTCH_MAX_HEIGHT=64;
+ static int notchHeight(int saved){return Math.max(NOTCH_MIN_HEIGHT,Math.min(NOTCH_MAX_HEIGHT,saved));}
  static int notchWidth(int saved,boolean active){
   int base=Math.max(138,Math.min(210,saved));
   return active?Math.min(248,base+34):base;
