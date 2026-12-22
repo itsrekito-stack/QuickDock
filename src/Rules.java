@@ -17,6 +17,7 @@ final class Rules {
    name.startsWith("ytrevanced")||name.startsWith("ytvanced")||name.startsWith("ytrvx")||
    name.startsWith("revancedyoutube")||name.startsWith("rvxyoutube");
  }
+ static boolean hasOverlayAccess(boolean accessibility,boolean drawOverlays){return accessibility||drawOverlays;}
  static int pageCount(int count,int per){return Math.max(1,(count+per-1)/per);}
  static int pageIndex(int current,int delta,int pages){return Math.max(0,Math.min(pages-1,current+delta));}
  static int score(String key,String preferred,String last,boolean active){

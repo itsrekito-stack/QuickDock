@@ -1,6 +1,10 @@
 package dev.quickdock.island;
 public class RulesTest {
  public static void main(String[] args){
+  assert !Rules.hasOverlayAccess(false,false);
+  assert Rules.hasOverlayAccess(true,false);
+  assert Rules.hasOverlayAccess(false,true);
+  assert Rules.hasOverlayAccess(true,true);
   assert Rules.dockAccent(0xffff892f)==Rules.DEFAULT_ACCENT;
   assert Rules.dockAccent(0xffffcb80)==Rules.DEFAULT_ACCENT;
   for(int color:new int[]{Rules.DEFAULT_ACCENT,0xff94f5d6,0xffc7b5ff,0xffff91b1,0xffc8ceda,0xffffffff})assert Rules.dockAccent(color)==color;

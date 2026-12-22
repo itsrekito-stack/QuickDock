@@ -16,6 +16,7 @@ public class Island extends AccessibilityService {
   prefs=getSharedPreferences("dock",0);
   prefs.registerOnSharedPreferenceChangeListener(listener);
   configure();
+  DockOverlay.connect(this,false);
  }
  void configure(){
   AccessibilityServiceInfo info=getServiceInfo();
@@ -24,15 +25,15 @@ public class Island extends AccessibilityService {
    info.notificationTimeout=0;
    setServiceInfo(info);
   }
-  foreground="";video=false;Dock.refresh();
+  foreground="";video=false;DockOverlay.refresh();
  }
  boolean blocked(){return !foreground.isEmpty()&&Arrays.asList(prefs.getString("hidden","").split(",")).contains(foreground);}
  public void onAccessibilityEvent(AccessibilityEvent e){
   if(e.getEventType()!=AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED||e.getPackageName()==null)return;
   String k=e.getPackageName().toString();
   if(k.equals("com.android.systemui")||k.equals("android"))return;
-  if(k.equals(getPackageName())&&!Dock.inSettings)return;
-  Dock dock=Dock.live;
+  if(k.equals(getPackageName())&&!DockOverlay.inSettings)return;
+  DockOverlay dock=DockOverlay.live;
   if(dock!=null&&dock.root!=null){
    dock.root.requestApplyInsets();
    dock.sampleBars();
@@ -49,8 +50,8 @@ public class Island extends AccessibilityService {
    }catch(android.content.pm.PackageManager.NameNotFoundException ignored){}
   }
   foreground=k;video=auto&&(Rules.youtube(k,label)||Arrays.asList(prefs.getString("videoApps","").split(",")).contains(k));
-  if(before!=blocked()||wasVideo!=video)Dock.refresh();
+  if(before!=blocked()||wasVideo!=video)DockOverlay.refresh();
  }
  public void onInterrupt(){}
- public void onDestroy(){if(prefs!=null)prefs.unregisterOnSharedPreferenceChangeListener(listener);current=null;Dock.refresh();super.onDestroy();}
+ public void onDestroy(){if(prefs!=null)prefs.unregisterOnSharedPreferenceChangeListener(listener);if(current==this)current=null;DockOverlay.refresh();super.onDestroy();}
 }

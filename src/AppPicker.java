@@ -47,10 +47,10 @@ final class AppPicker {
   String value=String.join(",",selected);
   ui.p.edit().putString(key,value).apply();
   if(single){
-   if(!value.isEmpty()&&!value.equals(ui.p.getString("package","")))Dock.clear(host);
-   if(Dock.live!=null)Dock.live.sync();
+   if(!value.isEmpty()&&!value.equals(ui.p.getString("package","")))DockOverlay.clear(host);
+   if(DockOverlay.live!=null)DockOverlay.live.sync();
   }
-  Dock.refresh();dialog.dismiss();host.draw();
+  DockOverlay.refresh();dialog.dismiss();host.draw();
  }
  private void count(){
   save.setText(single?"Готово":"Готово  ·  "+selected.size());

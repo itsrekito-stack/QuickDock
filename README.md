@@ -1,3 +1,6 @@
+## v0.4.4 — island startup recovery
+The island runs in a user-enabled foreground service, independently of notification listener access. Enable either Accessibility or Display over other apps, then open QuickDock and enable the island. Notification access is optional and used for media and VPN controls. If the island is missing, expand the status panel and tap Восстановить островок; this resets position, opacity, and global hiding. If overlay permission is available, recovery uses the ordinary application overlay for that session. Existing package IDs and notification/accessibility component names remain unchanged.
+
 # QuickDock 0.4.3
 Android 11+, пакет dev.quickdock.island. Отключи островок Orbit, чтобы они не перекрывались. Выдай QuickDock доступ к уведомлениям и выбери спецвозможности или показ поверх окон. Спецвозможности нужны для размещения у камеры, распознавания YouTube и исключений. Разрешения Bluetooth, геолокации и телефона не используются.
 

@@ -25,27 +25,27 @@ public class Main extends Activity {
  final Handler uiHandler=new Handler(Looper.getMainLooper());
  final Runnable checkStatus=()->updateStatus();
  final Runnable retry=()->{
-  if(p.getBoolean("on",true)&&(Dock.live==null||Dock.live.root==null||!Dock.live.root.isAttachedToWindow()))
-   Dock.connect(this,true);
+  if(p.getBoolean("on",true)&&(DockOverlay.live==null||DockOverlay.live.root==null||!DockOverlay.live.root.isAttachedToWindow()))
+   DockOverlay.connect(this,true);
   updateStatus();
  };
  void updateStatus(){
   if(statusButton==null)return;
-  String state=Dock.status(this);
+  String state=DockOverlay.status(this);
   boolean ok=state.startsWith("Окно подключено");
   if(ok)state="Островок включён";
-  boolean needsAccess=state.startsWith("Нет доступа");
-  if(power!=null)power.setVisibility(needsAccess?View.GONE:View.VISIBLE);
+  if(power!=null)power.setVisibility(View.VISIBLE);
   statusButton.setText(state+(accessOpen?"   ▴":"   ▾"));
   statusButton.setTextColor(ok?accent:u.text);
  }
  void reconnect(boolean reset){
   uiHandler.removeCallbacksAndMessages(null);
-  if(p.getBoolean("on",true))Dock.connect(this,reset);else Dock.refresh();
+  if(p.getBoolean("on",true))DockOverlay.connect(this,reset);else DockOverlay.disable(this);
   updateStatus();
   uiHandler.postDelayed(checkStatus,400);
   uiHandler.postDelayed(retry,1700);
   uiHandler.postDelayed(checkStatus,3500);
+  uiHandler.postDelayed(checkStatus,6000);
  }
  TextView updateStatusLabel;
  final SharedPreferences.OnSharedPreferenceChangeListener updateListener=(prefs,key)->{
@@ -54,8 +54,8 @@ public class Main extends Activity {
    UpdateJob.prompt(this);
   }
  };
- protected void onResume(){super.onResume();p.registerOnSharedPreferenceChangeListener(updateListener);UpdateJob.schedule(this);UpdateJob.prompt(this);Dock.inSettings=true;if(Dock.live!=null)Dock.live.snoozed=false;draw();reconnect(false);}
- protected void onPause(){p.unregisterOnSharedPreferenceChangeListener(updateListener);uiHandler.removeCallbacksAndMessages(null);Dock.inSettings=false;Dock.refresh();super.onPause();}
+ protected void onResume(){super.onResume();p.registerOnSharedPreferenceChangeListener(updateListener);UpdateJob.schedule(this);UpdateJob.prompt(this);Dock.rebind(this);DockOverlay.inSettings=true;if(DockOverlay.live!=null)DockOverlay.live.snoozed=false;draw();reconnect(false);}
+ protected void onPause(){p.unregisterOnSharedPreferenceChangeListener(updateListener);uiHandler.removeCallbacksAndMessages(null);DockOverlay.inSettings=false;DockOverlay.refresh();super.onPause();}
  boolean expanded,dismissed,accessOpen,nextPermission;
  int accent;
  void heading(String t){
@@ -82,7 +82,7 @@ public class Main extends Activity {
   s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
    public void onStartTrackingTouch(SeekBar s){}
    public void onStopTrackingTouch(SeekBar s){}
-   public void onProgressChanged(SeekBar s,int i,boolean user){value.setText((i+min)+unit);p.edit().putInt(key,i+min).apply();preview.invalidate();Dock.refresh();}
+   public void onProgressChanged(SeekBar s,int i,boolean user){value.setText((i+min)+unit);p.edit().putInt(key,i+min).apply();preview.invalidate();DockOverlay.refresh();}
   });body.addView(s,-1,u.d(42));
  }
  int tab,contentStart;
@@ -96,14 +96,14 @@ public class Main extends Activity {
    if(key.equals("torch")&&on&&checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){
     v.setChecked(false);requestPermissions(new String[]{android.Manifest.permission.CAMERA},7);return;
    }
-   p.edit().putBoolean(key,on).apply();Dock.refresh();
+   p.edit().putBoolean(key,on).apply();DockOverlay.refresh();
    if(key.equals("quick")||key.equals("youtube"))draw();
   });
   body.addView(s,-1,-2);u.gap(body,5);
  }
  public void onRequestPermissionsResult(int code,String[] names,int[] values){
   super.onRequestPermissionsResult(code,names,values);
-  if(code==7){p.edit().putBoolean("torch",values.length>0&&values[0]==0).apply();draw();Dock.refresh();}
+  if(code==7){p.edit().putBoolean("torch",values.length>0&&values[0]==0).apply();draw();DockOverlay.refresh();}
  }
  void choice(String key,String[] labels,int base){
   LinearLayout line=u.box(false);u.bg(line,u.surface,21);u.pad(line,4,4);
@@ -112,7 +112,7 @@ public class Main extends Activity {
    TextView t=u.btn(labels[j],()->{
     boolean change=key==null&&tab!=i;
     if(key==null){tab=i;((ScrollView)body.getParent()).scrollTo(0,0);}
-    else{p.edit().putInt(key,base+i).apply();Dock.refresh();}
+    else{p.edit().putInt(key,base+i).apply();DockOverlay.refresh();}
     draw();
     if(change&&android.animation.ValueAnimator.areAnimatorsEnabled()){
      for(int index=contentStart;index<body.getChildCount();index++){
@@ -146,7 +146,7 @@ public class Main extends Activity {
   try{if(!pref.isEmpty())name=getPackageManager().getApplicationInfo(pref,0).loadLabel(getPackageManager()).toString();}catch(Exception ignored){}
   action(name,()->picker("preferred"));
   note("Выбери YT Music, чтобы видео из YouTube не заменяли музыку. В этом режиме островок слушает только выбранный плеер.");
-  action("Забыть последнюю песню",()->{Dock.clear(this);Toast.makeText(this,"История очищена",0).show();});
+  action("Забыть последнюю песню",()->{DockOverlay.clear(this);Toast.makeText(this,"История очищена",0).show();});
  }
  void appearance(){
   heading("Тема настроек");
@@ -159,7 +159,7 @@ public class Main extends Activity {
   heading("Акцент");
   LinearLayout colors=u.box(false);
   for(int color:new int[]{Rules.DEFAULT_ACCENT,0xff94f5d6,0xffc7b5ff,0xffff91b1,0xffc8ceda,0xffffffff}){
-   TextView a=u.btn("",()->{p.edit().putInt("accent",color).apply();Dock.refresh();draw();});u.bg(a,color,20);a.setTextColor(0xff111111);a.setContentDescription(String.format("#%06X",color&0xffffff));if(u.dockAccent()==color)a.setText("✓");u.flex(colors,a);u.gap(colors,5);
+   TextView a=u.btn("",()->{p.edit().putInt("accent",color).apply();DockOverlay.refresh();draw();});u.bg(a,color,20);a.setTextColor(0xff111111);a.setContentDescription(String.format("#%06X",color&0xffffff));if(u.dockAccent()==color)a.setText("✓");u.flex(colors,a);u.gap(colors,5);
   }body.addView(colors);u.gap(body,15);
   if(Build.VERSION.SDK_INT>=31){
    toggle("blur","Размытие за панелью",false);
@@ -202,7 +202,7 @@ public class Main extends Activity {
    }
   };
   render.run();
-  new AlertDialog.Builder(this,u.light?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert).setTitle("Удерживай и перетаскивай").setView(scroll).setPositiveButton("Сохранить",(d,i)->{p.edit().putString("apps",String.join(",",keys)).apply();draw();Dock.refresh();}).setNegativeButton("Отмена",null).show();
+  new AlertDialog.Builder(this,u.light?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert).setTitle("Удерживай и перетаскивай").setView(scroll).setPositiveButton("Сохранить",(d,i)->{p.edit().putString("apps",String.join(",",keys)).apply();draw();DockOverlay.refresh();}).setNegativeButton("Отмена",null).show();
  }
  void youtube(){
   u.gap(body,6);toggle("youtube","YouTube и ReVanced",true);
@@ -234,19 +234,19 @@ public class Main extends Activity {
     circle.setColor(u.light?-1:0xff10151b);
    }else circle.setStroke(u.d(1),u.light?0xffc7cfdf:0xff47474a);
    check.setBackground(circle);option.addView(check,u.d(22),u.d(22));
-   option.setOnClickListener(v->{p.edit().putInt("videoMode",mode).apply();Dock.refresh();draw();});
+   option.setOnClickListener(v->{p.edit().putInt("videoMode",mode).apply();DockOverlay.refresh();draw();});
    body.addView(option,-1,-2);u.gap(body,8);
   }
   note(hints[selected]);
   action("Добавить другую сборку YouTube    +",()->picker("videoApps"));
   note("Это правило важнее общих исключений. YouTube Music работает отдельно.");
-  if(Island.current!=null&&Dock.live!=null){
+  if(Island.current!=null&&DockOverlay.live!=null){
    heading("Проверка сигнала");
-   int seen=Dock.live.videoSignals;
+   int seen=DockOverlay.live.videoSignals;
    note(seen==0?"Открой видео, разверни его и вернись сюда. Здесь появятся режимы, которые Android передал островку.":
-        seen==Dock.INLINE?"Замечен только обычный режим. Если уже открывал полный экран, попробуй скрытие при повороте.":
-        seen==Dock.IMMERSIVE?"Замечен только полный экран. Если островок пропадает в ленте, выбери режим «Никогда».":"Android передал оба режима экрана.");
-   if(seen!=0)action("Повторить проверку",()->{if(Dock.live!=null)Dock.live.videoSignals=0;draw();});
+        seen==DockOverlay.INLINE?"Замечен только обычный режим. Если уже открывал полный экран, попробуй скрытие при повороте.":
+        seen==DockOverlay.IMMERSIVE?"Замечен только полный экран. Если островок пропадает в ленте, выбери режим «Никогда».":"Android передал оба режима экрана.");
+   if(seen!=0)action("Повторить проверку",()->{if(DockOverlay.live!=null)DockOverlay.live.videoSignals=0;draw();});
   }
  }
  void theme(){p.edit().putBoolean("light",!u.light).apply();draw();}
@@ -280,25 +280,25 @@ public class Main extends Activity {
   uiHandler.removeCallbacks(checkStatus);uiHandler.postDelayed(checkStatus,300);
   u.gap(body,12);
   boolean n=getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(new ComponentName(this,Dock.class));
-  boolean ok=n&&(Island.current!=null||Settings.canDrawOverlays(this));
+  boolean ok=Island.current!=null||Settings.canDrawOverlays(this);
   accessOpen=expanded||(!ok&&!dismissed);updateStatus();
 
   nextPermission=!ok;
   if(accessOpen){
    if(!ok){
     heading("Подключение");
-    note("Уведомления нужны для плеера, спецвозможности — для островка у камеры и правил YouTube.");
+    note("Для островка разреши спецвозможности или показ поверх окон. Уведомления нужны только для плеера.");
    }
    link("Доступ к уведомлениям",n,new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
    link("Спецвозможности",Island.current!=null,new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
    link("Поверх окон · запасной режим",Settings.canDrawOverlays(this),new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())));
-   if(n){
+   {
     link("Настройки батареи",getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()),new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));
     action("Восстановить островок",()->{
-     p.edit().putBoolean("on",true).putBoolean("full",false).putBoolean("land",false).apply();
+     p.edit().putBoolean("on",true).putBoolean("full",false).putBoolean("land",false).putInt("opacity",100).putInt("y",12).apply();
      draw();reconnect(true);
     });
-    note("Восстановление отключит общее скрытие при повороте и на полном экране.");
+    note("Восстановление сбросит положение, прозрачность и общее скрытие.");
    }
    u.gap(body,10);
   }

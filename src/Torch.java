@@ -3,12 +3,12 @@ import android.hardware.camera2.*;
 import android.content.pm.PackageManager;
 import android.widget.TextView;
 class Torch extends CameraManager.TorchCallback {
- final Dock dock;
+ final DockOverlay dock;
  CameraManager manager;
  String id;
  boolean on;
  TextView button;
- Torch(Dock d){dock=d;}
+ Torch(DockOverlay d){dock=d;}
  void bind(TextView b){
   button=b;
   if(dock.checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)return;
